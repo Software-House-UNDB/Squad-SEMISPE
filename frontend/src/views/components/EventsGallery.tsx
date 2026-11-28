@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, Camera, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { type EventHighlight } from '../../models/event.model';
 import { BRAND_ACCENTS, type SectionAccent } from '../../models/brand.model';
 import { SectionPill } from './ui/SectionPill';
@@ -139,7 +140,7 @@ export function EventsGallery({
           <div className="max-w-2xl">
             <SectionPill label="O QUE ESTÁ ACONTECENDO NO PARQUE?" accent={accent} tone="light" className="mb-4" />
             <h2 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
-              {title}
+              <Link to="/eventos" className="underline-offset-4 hover:underline">{title}</Link>
             </h2>
             <p className="mt-2 text-sm sm:text-base text-semispe-blue-dark/80 leading-relaxed">{subtitle}</p>
           </div>
@@ -226,7 +227,7 @@ export function EventsGallery({
                   </span>
                 </div>
                 <h3 className="mt-2.5 text-lg sm:text-xl lg:text-2xl font-black leading-tight text-white">
-                  {event.title}
+                  <Link to={`/eventos/${event.id}`} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-white">{event.title}</Link>
                 </h3>
               </div>
             </article>

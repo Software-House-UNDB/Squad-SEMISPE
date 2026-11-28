@@ -16,6 +16,8 @@ import { MyReservationsPage } from './views/pages/MyReservationsPage';
 import { ParceirosPage } from './views/pages/ParceirosPage';
 import { BancoIdeiasPage } from './views/pages/BancoIdeiasPage';
 import { ContatoPage } from './views/pages/ContatoPage';
+import { EventosPage } from './views/pages/EventosPage';
+import { EventoPage } from './views/pages/EventoPage';
 import StationsPage from './views/pages/StationsPage';
 
 export default function App() {
@@ -27,6 +29,8 @@ export default function App() {
         <Route path="/parceiros" element={<ParceirosPage />} />
         <Route path="/banco-de-ideias" element={<BancoIdeiasPage />} />
         <Route path="/contato" element={<ContatoPage />} />
+        <Route path="/eventos" element={<EventosPage />} />
+        <Route path="/eventos/:eventId" element={<EventoPage />} />
         <Route path="/estacoes" element={<StationsPage />} />
         <Route path="/meus-dados" element={<ProfilePage />} />
         <Route path="/minhas-reservas" element={<MyReservationsPage />} />
