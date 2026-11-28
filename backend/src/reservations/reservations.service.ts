@@ -98,6 +98,127 @@ export class ReservationsService {
     };
   }
 
+  async findMine(userId: number, query: QueryReservationsDto) {
+    const { page, limit, ...filters } = query;
+    const [items, total] = await this.reservations.findAndCount({
+      where: { ...filters, userId },
+      relations: { space: true },
+      order: { createdAt: 'DESC', id: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return {
+      items: items.map((item) => this.ownView(item)),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  private async requireOwnReservation(userId: number, id: number) {
+    const reservation = await this.reservations.findOneBy({ id, userId });
+    if (!reservation) throw new NotFoundException('Reserva não encontrada.');
+    return reservation;
+  }
+
+  async findMineOne(userId: number, id: number) {
+    const reservation = await this.requireOwnReservation(userId, id);
+    const space = await this.spaces.findOne(reservation.spaceId);
+    const attachments = await this.attachments.find({
+      where: { reservationId: id },
+      order: { id: 'ASC' },
+    });
+    return { ...this.ownView({ ...reservation, space }), attachments };
+  }
+
+  private canOwnerCancel(reservation: Reservation) {
+    const start = new Date(
+      `${reservation.date}T${reservation.startTime.slice(0, 5)}:00-03:00`,
+    );
+    return (
+      [ReservationStatus.PENDING, ReservationStatus.APPROVED].includes(
+        reservation.status,
+      ) &&
+      Number.isFinite(start.getTime()) &&
+      start.getTime() > Date.now()
+    );
+  }
+
+  private ownView(reservation: Reservation) {
+    const {
+      id,
+      spaceId,
+      space,
+      requester,
+      date,
+      startTime,
+      endTime,
+      participants,
+      eventType,
+      equipment,
+      needsItSupport,
+      subject,
+      consent,
+      status,
+      reviewNote,
+      reviewedAt,
+      createdAt,
+      updatedAt,
+    } = reservation;
+    return {
+      id,
+      spaceId,
+      space,
+      requester,
+      date,
+      startTime,
+      endTime,
+      participants,
+      eventType,
+      equipment,
+      needsItSupport,
+      subject,
+      consent,
+      status,
+      reviewNote,
+      reviewedAt,
+      createdAt,
+      updatedAt,
+      canCancel: this.canOwnerCancel(reservation),
+    };
+  }
+
+  async cancelMine(userId: number, id: number) {
+    const existing = await this.requireOwnReservation(userId, id);
+    return this.dataSource.transaction(async (manager) => {
+      // Mesma ordem da aprovação: espaço antes da reserva, para serializar a agenda.
+      const space = await this.lockSpace(manager, existing.spaceId);
+      const reservation = await manager.findOne(Reservation, {
+        where: { id, userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!reservation) throw new NotFoundException('Reserva não encontrada.');
+      if (!this.canOwnerCancel(reservation)) {
+        throw new ConflictException(
+          'Somente reservas pendentes ou aprovadas que ainda não começaram podem ser canceladas.',
+        );
+      }
+      reservation.status = ReservationStatus.CANCELLED;
+      // A análise do administrador e os dados originais da solicitação são preservados.
+      const saved = await manager.save(Reservation, reservation);
+      return this.ownView({ ...saved, space });
+    });
+  }
+
+  async downloadMine(
+    userId: number,
+    reservationId: number,
+    attachmentId: number,
+  ) {
+    await this.requireOwnReservation(userId, reservationId);
+    return this.download(reservationId, attachmentId);
+  }
+
   async findOne(id: number) {
     const reservation = await this.reservations.findOneBy({ id });
     if (!reservation) throw new NotFoundException('Reserva não encontrada.');

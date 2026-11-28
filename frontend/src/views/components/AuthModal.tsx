@@ -184,7 +184,7 @@ function RegisterFields({ vm }: { vm: AuthModalViewModel }) {
       <fieldset className="rounded-xl border border-semispe-blue-dark/15 px-4 pb-4">
         <legend className="px-1.5 text-xs font-black">Para agilizar as reservas</legend>
         <p className="mb-3 text-[11px] leading-snug text-semispe-blue-dark/60">
-          Opcional. O que você preencher aqui o assistente de reservas não pergunta de novo.
+          Informe CPF ou CNPJ para criar sua conta. Telefone e instituição são opcionais. Esses dados também agilizam suas reservas.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field

@@ -12,6 +12,7 @@ import { AdminReservationsPage } from './views/pages/AdminReservationsPage';
 import { AdminOverview } from './views/components/admin/AdminOverview';
 import { AdminPlannedModule } from './views/components/admin/AdminPlannedModule';
 import { ProfilePage } from './views/pages/ProfilePage';
+import { MyReservationsPage } from './views/pages/MyReservationsPage';
 import { ParceirosPage } from './views/pages/ParceirosPage';
 import { BancoIdeiasPage } from './views/pages/BancoIdeiasPage';
 import { ContatoPage } from './views/pages/ContatoPage';
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="/contato" element={<ContatoPage />} />
         <Route path="/estacoes" element={<StationsPage />} />
         <Route path="/meus-dados" element={<ProfilePage />} />
+        <Route path="/minhas-reservas" element={<MyReservationsPage />} />
         <Route path="/admin" element={<AdminPage />}>
           <Route index element={<AdminOverview />} />
           <Route path="reservas" element={<AdminReservationsPage />} />

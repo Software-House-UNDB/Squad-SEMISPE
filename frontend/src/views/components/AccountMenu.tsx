@@ -1,6 +1,6 @@
 import { useId, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, LogIn, LogOut, UserRound } from 'lucide-react';
+import { CalendarDays, ChevronDown, LogIn, LogOut, UserRound } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../viewmodels/useAuth';
 import { AuthModal } from './AuthModal';
@@ -95,6 +95,10 @@ export function AccountMenu() {
           >
             <UserRound className="h-4 w-4" aria-hidden="true" />
             Meus dados
+          </Link>
+          <Link to="/minhas-reservas" onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-semispe-surface">
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            Minhas reservas
           </Link>
           <button
             type="button"

@@ -27,6 +27,7 @@ import {
   ReservationDateQueryDto,
 } from './dto/query-reservations.dto';
 import { ReviewReservationDto } from './dto/review-reservation.dto';
+import { CancelReservationDto } from './dto/cancel-reservation.dto';
 import { AttachmentKind } from './entities/reservation-attachment.entity';
 import { ParseReservationPipe } from './parse-reservation.pipe';
 import {
@@ -87,6 +88,57 @@ export class ReservationsController {
   @Roles(Role.ADMIN)
   summary() {
     return this.reservations.summary();
+  }
+
+  @Get('mine')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  findMine(
+    @Query() query: QueryReservationsDto,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    return this.reservations.findMine(request.user.userId, query);
+  }
+
+  @Get('mine/:id')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  findMineOne(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    return this.reservations.findMineOne(request.user.userId, id);
+  }
+
+  @Patch('mine/:id/cancel')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  cancelMine(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() _dto: CancelReservationDto,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    return this.reservations.cancelMine(request.user.userId, id);
+  }
+
+  @Get('mine/:id/attachments/:attachmentId')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  async downloadMine(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('attachmentId', ParseIntPipe) attachmentId: number,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    const attachment = await this.reservations.downloadMine(
+      request.user.userId,
+      id,
+      attachmentId,
+    );
+    return new StreamableFile(attachment.content, {
+      type: attachment.mimeType,
+      disposition: `attachment; filename*=UTF-8''${encodeURIComponent(attachment.originalName)}`,
+      length: attachment.size,
+    });
   }
 
   @Get(':id')

@@ -2,7 +2,7 @@ import type { ReservationRequest } from './reservation.model';
 import type { Space } from './space.model';
 
 export type ReservationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
-export type ReviewDecision = 'approved' | 'rejected';
+export type ReviewDecision = 'approved' | 'rejected' | 'cancelled';
 export const RESERVATION_STATUS: Record<ReservationStatus, { label: string; className: string }> = {
   pending: { label: 'Pendente', className: 'bg-semispe-yellow-soft text-semispe-blue-dark' },
   approved: { label: 'Aprovada', className: 'bg-green-100 text-green-800' },

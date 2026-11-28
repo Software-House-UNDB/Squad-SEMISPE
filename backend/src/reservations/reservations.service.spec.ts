@@ -236,8 +236,20 @@ describe('ReservationsService', () => {
   it('permite cancelar uma aprovada para liberar a agenda', async () => {
     record.status = ReservationStatus.APPROVED;
     await expect(
-      service.review(10, { status: ReservationStatus.CANCELLED }, 7),
-    ).resolves.toMatchObject({ status: 'cancelled' });
+      service.review(
+        10,
+        {
+          status: ReservationStatus.CANCELLED,
+          reviewNote: 'Indisponibilidade',
+        },
+        7,
+      ),
+    ).resolves.toMatchObject({
+      status: 'cancelled',
+      reviewedBy: 7,
+      reviewedAt: expect.any(Date) as unknown,
+      reviewNote: 'Indisponibilidade',
+    });
     expect(qb.getOne).not.toHaveBeenCalled();
   });
 
@@ -318,6 +330,129 @@ describe('ReservationsService', () => {
       total: 5,
     });
     expect(summaryQuery.groupBy).toHaveBeenCalledWith('reservation.status');
+  });
+
+  it('lista somente reservas vinculadas ao usuário autenticado, sem dados internos de análise', async () => {
+    record.userId = 2;
+    record.reviewedBy = 99;
+    reservations.findAndCount.mockResolvedValue([[{ ...record, space }], 1]);
+    const result = await service.findMine(2, { page: 1, limit: 10 });
+    expect(reservations.findAndCount).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 2 }, skip: 0, take: 10 }),
+    );
+    expect(result.items[0]).toMatchObject({
+      id: 10,
+      status: 'pending',
+      canCancel: true,
+    });
+    expect(result.items[0]).not.toHaveProperty('reviewedBy');
+    expect(result.items[0]).not.toHaveProperty('userId');
+  });
+
+  it('consulta os detalhes com vínculo de conta, nunca pelo e-mail do solicitante', async () => {
+    attachments.find.mockResolvedValue([]);
+    const result = await service.findMineOne(2, 10);
+    expect(reservations.findOneBy).toHaveBeenCalledWith({ id: 10, userId: 2 });
+    expect(result).toMatchObject({ id: 10, space, attachments: [] });
+  });
+
+  it('oculta reservas de outra conta ou sem proprietário e impede download', async () => {
+    reservations.findOneBy.mockResolvedValue(null);
+    await expect(service.findMineOne(2, 10)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(service.cancelMine(2, 10)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(service.downloadMine(2, 10, 50)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(source.transaction).not.toHaveBeenCalled();
+    expect(attachments.findOne).not.toHaveBeenCalled();
+  });
+
+  it.each([ReservationStatus.PENDING, ReservationStatus.APPROVED])(
+    'permite ao dono cancelar uma %s futura preservando os demais dados',
+    async (status) => {
+      record.userId = 2;
+      record.status = status;
+      record.reviewedBy = 7;
+      record.reviewNote = 'Análise preservada';
+      const before = { ...record };
+      await expect(service.cancelMine(2, 10)).resolves.toMatchObject({
+        id: 10,
+        status: 'cancelled',
+        canCancel: false,
+      });
+      expect(manager.findOne).toHaveBeenNthCalledWith(
+        1,
+        Space,
+        expect.objectContaining({ lock: { mode: 'pessimistic_write' } }),
+      );
+      expect(manager.findOne).toHaveBeenNthCalledWith(2, Reservation, {
+        where: { id: 10, userId: 2 },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(manager.save).toHaveBeenCalledWith(Reservation, {
+        ...before,
+        status: ReservationStatus.CANCELLED,
+      });
+    },
+  );
+
+  it.each([ReservationStatus.REJECTED, ReservationStatus.CANCELLED])(
+    'não cancela novamente uma reserva %s',
+    async (status) => {
+      record.status = status;
+      await expect(service.cancelMine(2, 10)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(manager.save).not.toHaveBeenCalled();
+    },
+  );
+
+  it('impede cancelar reserva iniciada e revalida o estado dentro do lock', async () => {
+    record.date = '2020-01-01';
+    await expect(service.cancelMine(2, 10)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    record.date = '2099-06-10';
+    manager.findOne.mockImplementation((entity: unknown) =>
+      Promise.resolve(
+        entity === Space
+          ? lockedSpace
+          : { ...record, status: ReservationStatus.REJECTED },
+      ),
+    );
+    await expect(service.cancelMine(2, 10)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(manager.save).not.toHaveBeenCalled();
+  });
+
+  it('revalida a propriedade da reserva dentro da transação', async () => {
+    manager.findOne.mockImplementation((entity: unknown) =>
+      Promise.resolve(entity === Space ? lockedSpace : null),
+    );
+    await expect(service.cancelMine(2, 10)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(manager.save).not.toHaveBeenCalled();
+  });
+
+  it('permite baixar somente anexos da própria reserva', async () => {
+    attachments.findOne.mockResolvedValue({
+      id: 50,
+      content: Buffer.from('pdf'),
+    });
+    await expect(service.downloadMine(2, 10, 50)).resolves.toHaveProperty(
+      'id',
+      50,
+    );
+    expect(reservations.findOneBy).toHaveBeenCalledWith({ id: 10, userId: 2 });
+    expect(attachments.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 50, reservationId: 10 } }),
+    );
   });
 
   it('inclui sala na listagem e preserva filtros e paginação', async () => {

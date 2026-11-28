@@ -181,6 +181,19 @@ export function ReservationDetail({
             </p>
           </section>
         )}
+        {r.status === 'approved' && (
+          <div className="border-t border-semispe-blue-dark/10 pt-5">
+            <button
+              type="button"
+              className={`${secondaryButtonClass} text-red-800`}
+              onClick={() => onDecision('cancelled')}
+              disabled={busy || refreshing}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+              Cancelar reserva
+            </button>
+          </div>
+        )}
         {r.status === 'pending' && (
           <div className="border-t border-semispe-blue-dark/10 pt-5">
             <p className="mb-4 text-xs leading-relaxed text-semispe-blue-dark/65">
@@ -249,17 +262,19 @@ export function ReviewReservationDialog({
       className="m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-white p-6 text-semispe-blue-dark shadow-2xl backdrop:bg-semispe-blue-dark/60"
     >
       <h2 id="review-dialog-title" className="text-2xl font-black">
-        {decision === 'approved' ? 'Aprovar esta reserva?' : 'Rejeitar esta solicitação?'}
+        {decision === 'cancelled' ? 'Cancelar esta reserva?' : decision === 'approved' ? 'Aprovar esta reserva?' : 'Rejeitar esta solicitação?'}
       </h2>
       <p id="review-dialog-description" className="mt-3 text-sm leading-relaxed">
         Solicitação <strong>#{reservation.id}</strong> · {reservation.space?.name ?? `Espaço #${reservation.spaceId}`} ·{' '}
         {formatLongDate(reservation.date)}, {formatTime(reservation.startTime)} às {formatTime(reservation.endTime)}.{' '}
         {decision === 'approved'
           ? 'O horário ficará ocupado na agenda.'
-          : 'A solicitação será encerrada como rejeitada.'}
+          : decision === 'cancelled'
+            ? 'A reserva será cancelada e o horário será liberado na agenda.'
+            : 'A solicitação será encerrada como rejeitada.'}
       </p>
       <label className="mt-5 block text-sm font-bold" htmlFor="review-note">
-        Observação da análise <span className="font-normal">(opcional)</span>
+        {decision === 'cancelled' ? 'Motivo do cancelamento' : 'Observação da análise'} <span className="font-normal">(opcional)</span>
       </label>
       <textarea
         id="review-note"
@@ -278,7 +293,7 @@ export function ReviewReservationDialog({
       <p className="mt-1 text-right text-xs text-semispe-blue-dark/60">{note.length}/2.000</p>
       {!canConfirm && (
         <p role="alert" className="mt-3 text-sm text-red-800">
-          Esta solicitação já foi analisada. Feche esta janela para consultar a decisão atual.
+          O status desta reserva mudou. Feche esta janela para consultar a situação atual.
         </p>
       )}
       <div className="mt-6 flex flex-wrap justify-end gap-3">
@@ -286,7 +301,7 @@ export function ReviewReservationDialog({
           Voltar
         </button>
         <button className={primaryButtonClass} type="button" onClick={onConfirm} disabled={busy || !canConfirm}>
-          {busy ? 'Salvando…' : decision === 'approved' ? 'Confirmar aprovação' : 'Confirmar rejeição'}
+          {busy ? 'Salvando…' : decision === 'cancelled' ? 'Confirmar cancelamento' : decision === 'approved' ? 'Confirmar aprovação' : 'Confirmar rejeição'}
         </button>
       </div>
     </dialog>
