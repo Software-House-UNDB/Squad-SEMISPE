@@ -74,11 +74,41 @@ describe('UsersController: autorização HTTP', () => {
     if (app) await app.close();
   });
   beforeEach(() => jest.clearAllMocks());
+  it.each([{}, { cpf: null, cnpj: null }, { cpf: '', cnpj: '' }])(
+    'rejeita cadastro sem documento: %j',
+    async (documents) => {
+      await request(app.getHttpServer())
+        .post('/api/users')
+        .send({
+          name: 'Teste',
+          email: 'test@example.com',
+          password: 'password123',
+          ...documents,
+        })
+        .expect(400);
+      expect(service.create).not.toHaveBeenCalled();
+    },
+  );
+  it.each([{ cpf: '52998224725' }, { cnpj: '11222333000181' }])(
+    'aceita cadastro com apenas um documento: %j',
+    async (documents) => {
+      await request(app.getHttpServer())
+        .post('/api/users')
+        .send({
+          name: 'Teste',
+          email: 'test@example.com',
+          password: 'password123',
+          ...documents,
+        })
+        .expect(201);
+    },
+  );
   it('mantém cadastro público e impede definir role pelo cadastro', async () => {
     const body = {
       name: 'Teste',
       email: 'test@example.com',
       password: 'password123',
+      cpf: '52998224725',
     };
     await request(app.getHttpServer())
       .post('/api/users')

@@ -77,6 +77,12 @@ export const registerSchema = z.object({
   cpf: optionalField(isValidCpf, 'Esse CPF não é válido. Confira os números.'),
   institution: z.string().trim().max(150, 'Use no máximo 150 caracteres.'),
   cnpj: optionalField(isValidCnpj, 'Esse CNPJ não é válido. Confira os números.'),
+}).superRefine((form, ctx) => {
+  if (!form.cpf && !form.cnpj) {
+    for (const field of ['cpf', 'cnpj']) {
+      ctx.addIssue({ code: 'custom', path: [field], message: 'Informe CPF ou CNPJ para criar a conta.' });
+    }
+  }
 });
 
 export type RegisterForm = z.infer<typeof registerSchema>;

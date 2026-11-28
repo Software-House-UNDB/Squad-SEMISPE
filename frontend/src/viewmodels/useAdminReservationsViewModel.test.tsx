@@ -92,6 +92,26 @@ function setup(url = '/admin/reservas?solicitacao=71') {
   return { ...hook, expired };
 }
 describe('gestão administrativa de reservas', () => {
+  it('cancela uma aprovada somente após confirmação, sem enviar duas vezes', async () => {
+    vi.mocked(fetchAdminReservation).mockResolvedValue({ ...record, status: 'approved' });
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.detail.isSuccess).toBe(true));
+    act(() => {
+      hook.result.current.setDecision('cancelled');
+      hook.result.current.setNote('Indisponibilidade do espaço');
+    });
+    expect(reviewReservation).not.toHaveBeenCalled();
+    vi.mocked(fetchAdminReservation).mockResolvedValue({ ...record, status: 'cancelled' });
+    act(() => {
+      void hook.result.current.confirmDecision();
+      void hook.result.current.confirmDecision();
+    });
+    await waitFor(() => expect(hook.result.current.isSaving).toBe(false));
+    expect(reviewReservation).toHaveBeenCalledTimes(1);
+    expect(reviewReservation).toHaveBeenCalledWith(71, 'cancelled', 'Indisponibilidade do espaço', 'admin-token');
+    expect(hook.result.current.detail.data?.status).toBe('cancelled');
+    expect(hook.result.current.notice?.message).toContain('horário foi liberado');
+  });
   it('busca apenas pendentes inicialmente e reinicia paginação e seleção ao filtrar', async () => {
     const hook = setup('/admin/reservas?pagina=2&solicitacao=71');
     await waitFor(() => expect(hook.result.current.list.isSuccess).toBe(true));

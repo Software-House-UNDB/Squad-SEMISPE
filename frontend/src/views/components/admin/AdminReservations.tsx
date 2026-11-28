@@ -324,7 +324,7 @@ export function AdminReservations({
           onCancel={() => vm.setDecision(null)}
           onConfirm={() => void vm.confirmDecision()}
           busy={vm.isSaving}
-          canConfirm={vm.detail.data.status === 'pending' && !vm.detail.isError}
+          canConfirm={(vm.decision === 'cancelled' ? vm.detail.data.status === 'approved' : vm.detail.data.status === 'pending') && !vm.detail.isError}
         />
       )}
     </div>

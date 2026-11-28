@@ -116,7 +116,7 @@ export function useAdminReservationsViewModel(token: string, accountId: number, 
       !decision ||
       !detail.data ||
       detail.data.id !== selectedId ||
-      detail.data.status !== 'pending'
+      !(decision === 'cancelled' ? detail.data.status === 'approved' : detail.data.status === 'pending')
     )
       return;
     if (note.length > 2000) {
@@ -135,9 +135,15 @@ export function useAdminReservationsViewModel(token: string, accountId: number, 
         message:
           decision === 'approved'
             ? `Solicitação #${selectedId} aprovada. O horário foi reservado na agenda.`
-            : `Solicitação #${selectedId} rejeitada.`,
+            : decision === 'cancelled'
+              ? `Reserva #${selectedId} cancelada. O horário foi liberado na agenda.`
+              : `Solicitação #${selectedId} rejeitada.`,
       });
-      await Promise.all([refresh(), client.invalidateQueries({ queryKey: ['schedule'] })]);
+      await Promise.all([
+        refresh(),
+        client.invalidateQueries({ queryKey: ['schedule'] }),
+        client.invalidateQueries({ queryKey: ['my-reservations'] }),
+      ]);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         onSessionExpired();

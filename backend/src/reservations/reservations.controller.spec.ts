@@ -53,6 +53,17 @@ describe('ReservationsController (HTTP)', () => {
       .fn()
       .mockResolvedValue({ items: [], total: 0, page: 1, limit: 20 }),
     findOne: jest.fn().mockResolvedValue({ id: 1, attachments: [] }),
+    findMine: jest
+      .fn()
+      .mockResolvedValue({ items: [], total: 0, page: 1, limit: 10 }),
+    findMineOne: jest.fn().mockResolvedValue({ id: 1, attachments: [] }),
+    cancelMine: jest.fn().mockResolvedValue({ id: 1, status: 'cancelled' }),
+    downloadMine: jest.fn().mockResolvedValue({
+      content: pdf,
+      size: pdf.length,
+      mimeType: 'application/pdf',
+      originalName: 'ofício.pdf',
+    }),
     review: jest.fn().mockResolvedValue({ id: 1, status: 'approved' }),
     download: jest.fn().mockResolvedValue({
       content: pdf,
@@ -280,6 +291,75 @@ describe('ReservationsController (HTTP)', () => {
       .set('Authorization', `Bearer ${admin}`)
       .send({ status: 'pending' })
       .expect(400);
+  });
+
+  it.each([
+    { method: 'get' as const, path: '/api/reservations/mine' },
+    { method: 'get' as const, path: '/api/reservations/mine/1' },
+    { method: 'get' as const, path: '/api/reservations/mine/1/attachments/1' },
+    { method: 'patch' as const, path: '/api/reservations/mine/1/cancel' },
+  ])('exige autenticação em $method $path', async ({ method, path }) => {
+    await request(app.getHttpServer())[method](path).expect(401);
+  });
+
+  it('usa o proprietário do JWT e pagina a listagem do usuário', async () => {
+    await request(app.getHttpServer())
+      .get('/api/reservations/mine?page=2&limit=5&status=approved')
+      .set('Authorization', `Bearer ${user}`)
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(service.findMine).toHaveBeenCalledWith(2, {
+      page: 2,
+      limit: 5,
+      status: 'approved',
+    });
+    await request(app.getHttpServer())
+      .get('/api/reservations/mine?userId=1')
+      .set('Authorization', `Bearer ${user}`)
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/api/reservations/mine/1')
+      .set('Authorization', `Bearer ${user}`)
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(service.findMineOne).toHaveBeenCalledWith(2, 1);
+  });
+
+  it('aceita somente cancelamento próprio, rejeitando edição e aprovação', async () => {
+    await request(app.getHttpServer())
+      .patch('/api/reservations/mine/1/cancel')
+      .set('Authorization', `Bearer ${user}`)
+      .send({ status: 'cancelled' })
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(service.cancelMine).toHaveBeenCalledWith(2, 1);
+    for (const body of [
+      { status: 'approved' },
+      { status: 'cancelled', date: '2099-01-01' },
+      { status: 'cancelled', userId: 1 },
+      {},
+    ]) {
+      await request(app.getHttpServer())
+        .patch('/api/reservations/mine/1/cancel')
+        .set('Authorization', `Bearer ${user}`)
+        .send(body)
+        .expect(400);
+    }
+    expect(service.cancelMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('valida parâmetros e fornece download próprio sem liberar o endpoint administrativo', async () => {
+    await request(app.getHttpServer())
+      .get('/api/reservations/mine/not-a-number')
+      .set('Authorization', `Bearer ${user}`)
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/api/reservations/mine/1/attachments/2')
+      .set('Authorization', `Bearer ${user}`)
+      .expect(200)
+      .expect('Cache-Control', 'no-store')
+      .expect('Content-Type', 'application/pdf');
+    expect(service.downloadMine).toHaveBeenCalledWith(2, 1, 2);
   });
 
   it('envia binário como download restrito', async () => {

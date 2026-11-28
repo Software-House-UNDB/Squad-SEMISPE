@@ -38,11 +38,12 @@ function setup() {
     </QueryClientProvider>
   );
 }
-it('oferece somente Meus dados e Sair no menu da conta', () => {
+it('oferece Meus dados, Minhas reservas e Sair no menu da conta', () => {
   setup();
   fireEvent.click(screen.getByRole('button', { name: 'Conta de Maria' }));
   expect(screen.getByRole('link', { name: 'Meus dados' }).getAttribute('href')).toBe('/meus-dados');
-  expect(screen.getAllByRole('link')).toHaveLength(1);
+  expect(screen.getByRole('link', { name: 'Minhas reservas' }).getAttribute('href')).toBe('/minhas-reservas');
+  expect(screen.getAllByRole('link')).toHaveLength(2);
   fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
   expect(logout).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('link', { name: 'Meus dados' })).toBeNull();

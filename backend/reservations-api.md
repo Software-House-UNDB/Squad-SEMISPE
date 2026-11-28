@@ -21,6 +21,10 @@ requer armazenamento compartilhado e configuração explícita do proxy.
 | GET | `/reservations/spaces/:spaceId/schedule?date=AAAA-MM-DD` | Público | Horários ocupados por reservas aprovadas, sem dados pessoais |
 | GET | `/reservations` | Administrador (Bearer JWT) | Lista paginada de solicitações |
 | GET | `/reservations/summary` | Administrador (Bearer JWT) | Contagem geral por status e total |
+| GET | `/reservations/mine` | Usuário autenticado | Lista paginada apenas das próprias reservas |
+| GET | `/reservations/mine/:id` | Proprietário autenticado | Consulta dos dados e metadados dos anexos |
+| PATCH | `/reservations/mine/:id/cancel` | Proprietário autenticado | Cancela uma reserva futura pendente ou aprovada |
+| GET | `/reservations/mine/:id/attachments/:attachmentId` | Proprietário autenticado | Download de anexo da própria reserva |
 | GET | `/reservations/:id` | Administrador (Bearer JWT) | Dados completos e metadados dos anexos |
 | PATCH | `/reservations/:id/status` | Administrador (Bearer JWT) | Aprova, rejeita ou cancela |
 | GET | `/reservations/:id/attachments/:attachmentId` | Administrador (Bearer JWT) | Download do anexo vinculado à reserva |
@@ -31,6 +35,37 @@ Filtros da listagem: `spaceId`, `date`, `status`, `page` (padrão 1), `limit`
 Listagem e detalhe incluem o cadastro atual de `space`. As respostas administrativas
 usam `Cache-Control: no-store`. O painel de análise e seu escopo estão documentados
 em [admin-reservations.md](admin-reservations.md).
+
+## Minhas reservas
+
+A página `/minhas-reservas`, acessível pelo menu da conta, permite consultar status,
+dados enviados, observação da equipe e documentos, sem editar a solicitação.
+O usuário pode filtrar por status, paginar e cancelar após confirmar a ação.
+No Pages, a rota é `/Squad-SEMISPE/#/minhas-reservas`; as funções exigem a API.
+
+As rotas `mine` extraem o proprietário do JWT, nunca do cliente nem do e-mail da
+solicitação. Reservas de outras contas e reservas antigas com `userId = null`
+retornam 404 nos detalhes, cancelamento e downloads. As antigas não são vinculadas
+automaticamente por nome, CPF ou e-mail. Até administradores consultam somente o
+próprio histórico nessas rotas. Os endpoints administrativos permanecem restritos.
+As respostas privadas usam `Cache-Control: no-store`.
+
+A listagem usa os mesmos filtros e limites de paginação da administrativa, sempre
+acrescentando o usuário autenticado. A resposta inclui `canCancel`, calculado no
+servidor, e omite identificadores internos de usuário e revisor.
+
+O cancelamento recebe somente `{ "status": "cancelled" }`; outros estados ou
+campos extras são rejeitados. É permitido para pendentes/aprovadas cujo início
+esteja no futuro em São Luís (UTC-03:00). Rejeitadas, canceladas e reservas já
+iniciadas retornam 409. Os dados enviados e a análise administrativa são
+preservados. A operação bloqueia espaço e reserva na mesma ordem da aprovação,
+revalida as condições sob lock e libera a agenda de uma reserva aprovada.
+Não exige migration, pois reutiliza o vínculo e o estado já existentes.
+
+O frontend separa os dados por conta/sessão, descarta seu cache na desmontagem e
+atualiza a consulta a cada 30 segundos ou manualmente. O PATCH não é repetido
+automaticamente após falha de rede. Após cancelar, a lista, a agenda e as consultas
+administrativas são revalidadas.
 
 ## Envio multipart
 
@@ -198,6 +233,16 @@ Para outro MySQL, provisionar um banco vazio com nome
 exclusivo e vazio; não cria nem remove o banco por conta própria.
 
 O fluxo público e o painel de análise de reservas estão integrados ao frontend.
+Nos detalhes de uma reserva aprovada, o administrador pode usar **Cancelar reserva**.
+O painel pede confirmação e permite informar um motivo opcional (até 2.000 caracteres).
+A operação usa `PATCH /api/reservations/:id/status` com `status: "cancelled"`,
+registra o administrador e a data da decisão e libera o horário na agenda.
+Reservas rejeitadas ou já canceladas não podem receber uma nova decisão.
+
+O cadastro público (`POST /api/users`) exige ao menos um documento: CPF ou CNPJ.
+A validação ocorre no frontend e na API; contas existentes continuam podendo entrar,
+e atualizações parciais não precisam reenviar documentos.
+
 E-mail e administração dos demais módulos continuam pendentes. O cadastro inicial dos cinco espaços do site oficial pode
 ser criado em desenvolvimento com `NODE_ENV=development npm run dev:spaces-catalog`.
 O comando preserva cadastros existentes e não presume os equipamentos de cada sala.

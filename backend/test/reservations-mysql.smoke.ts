@@ -358,6 +358,144 @@ async function main(): Promise<void> {
       'MySQL: seis disputas entre reservas, análise simultânea do mesmo pedido, rollback e anexo de 10 MB OK.',
     );
 
+    // Acesso do solicitante: isolamento por conta, consulta somente leitura e cancelamento.
+    const ownAuth = { Authorization: `Bearer ${user}` };
+    const otherUser = await users.save(
+      users.create({
+        name: 'Outro solicitante',
+        email: 'other@reservations.example',
+        role: Role.USER,
+        password: await bcrypt.hash(password, 10),
+      }),
+    );
+    const otherLogin = await http()
+      .post('/api/auth/login')
+      .send({ email: otherUser.email, password })
+      .expect(200);
+    const otherAuth = {
+      Authorization: `Bearer ${(otherLogin.body as { accessToken: string }).accessToken}`,
+    };
+    await http().get('/api/reservations/mine').expect(401);
+    const mine = await http()
+      .get('/api/reservations/mine?page=1&limit=2')
+      .set(ownAuth)
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    assert.equal((mine.body as { items: unknown[] }).items.length, 2);
+    assert.equal(
+      (mine.body as { total: number }).total,
+      await db.getRepository(Reservation).countBy({ userId }),
+    );
+    const others = await http()
+      .get('/api/reservations/mine')
+      .set(otherAuth)
+      .expect(200);
+    assert.equal((others.body as { total: number }).total, 0);
+    const adminOwn = await http()
+      .get('/api/reservations/mine')
+      .set(auth)
+      .expect(200);
+    assert.equal((adminOwn.body as { total: number }).total, 0);
+    const ownDetail = await http()
+      .get(`/api/reservations/mine/${id}`)
+      .set(ownAuth)
+      .expect(200);
+    const ownBody = ownDetail.body as {
+      attachments: { id: number; content?: unknown }[];
+      reviewedBy?: number;
+      userId?: number;
+    };
+    assert.equal(ownBody.reviewedBy, undefined);
+    assert.equal(ownBody.userId, undefined);
+    assert.equal(ownBody.attachments[0].content, undefined);
+    const ownAttachment = ownBody.attachments[0].id;
+    await http()
+      .get(`/api/reservations/mine/${id}/attachments/${ownAttachment}`)
+      .set(ownAuth)
+      .expect(200)
+      .expect('Content-Type', 'application/pdf');
+    await http().get(`/api/reservations/mine/${id}`).set(otherAuth).expect(404);
+    await http()
+      .get(`/api/reservations/mine/${id}/attachments/${ownAttachment}`)
+      .set(otherAuth)
+      .expect(404);
+    await http()
+      .patch(`/api/reservations/mine/${id}/cancel`)
+      .set(otherAuth)
+      .send({ status: 'cancelled' })
+      .expect(404);
+    await http()
+      .get('/api/reservations/mine?userId=1')
+      .set(ownAuth)
+      .expect(400);
+    await http()
+      .patch(`/api/reservations/mine/${id}/cancel`)
+      .set(ownAuth)
+      .send({ status: 'approved' })
+      .expect(400);
+    await http()
+      .patch(`/api/reservations/mine/${id}/cancel`)
+      .set(ownAuth)
+      .send({ status: 'cancelled', participants: 99 })
+      .expect(400);
+    const cancelOwn = (reservationId: number) =>
+      http()
+        .patch(`/api/reservations/mine/${reservationId}/cancel`)
+        .set(ownAuth)
+        .send({ status: 'cancelled' });
+    const pendingOwnId = idOf(await submit({ date: '2099-07-10' }).expect(201));
+    await cancelOwn(pendingOwnId).expect(200);
+    await cancelOwn(pendingOwnId).expect(409);
+    const approvedOwnId = idOf(
+      await submit({ date: '2099-07-11' }).expect(201),
+    );
+    await review(approvedOwnId, 'approved').expect(200);
+    const beforeCancel = await db
+      .getRepository(Reservation)
+      .findOneByOrFail({ id: approvedOwnId });
+    await cancelOwn(approvedOwnId).expect(200);
+    const afterCancel = await db
+      .getRepository(Reservation)
+      .findOneByOrFail({ id: approvedOwnId });
+    assert.deepEqual(afterCancel.requester, beforeCancel.requester);
+    assert.equal(afterCancel.date, beforeCancel.date);
+    assert.equal(afterCancel.reviewedBy, beforeCancel.reviewedBy);
+    assert.deepEqual(afterCancel.reviewedAt, beforeCancel.reviewedAt);
+    const freed = await http()
+      .get(`/api/reservations/spaces/${spaceId}/schedule?date=2099-07-11`)
+      .expect(200);
+    assert.deepEqual((freed.body as { occupied: unknown[] }).occupied, []);
+    await review(approvedOwnId, 'approved').expect(409);
+    const pastOwnId = idOf(await submit({ date: '2099-07-12' }).expect(201));
+    await db
+      .getRepository(Reservation)
+      .update(pastOwnId, { date: '2020-01-01' });
+    await cancelOwn(pastOwnId).expect(409);
+    const legacyId = idOf(await submit({ date: '2099-07-13' }).expect(201));
+    await db.getRepository(Reservation).update(legacyId, { userId: null });
+    await http()
+      .get(`/api/reservations/mine/${legacyId}`)
+      .set(ownAuth)
+      .expect(404);
+    const concurrentId = idOf(await submit({ date: '2099-07-14' }).expect(201));
+    const concurrent = await Promise.all([
+      review(concurrentId, 'approved'),
+      cancelOwn(concurrentId),
+    ]);
+    assert.equal(concurrent[1].status, 200);
+    assert.ok([200, 409].includes(concurrent[0].status));
+    assert.equal(
+      (
+        await db
+          .getRepository(Reservation)
+          .findOneByOrFail({ id: concurrentId })
+      ).status,
+      ReservationStatus.CANCELLED,
+    );
+    console.log(
+      'Minhas reservas: isolamento de contas, anexos privados, leitura sem edição, cancelamento, agenda e disputa com aprovação OK.',
+    );
+
     // Conexão independente confirma que os dados estão efetivamente persistidos.
     assert.ok(
       await dataSource.getRepository(Reservation).findOneBy({ id: largeId }),
