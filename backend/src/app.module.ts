@@ -13,6 +13,7 @@ import { ReservationsModule } from './reservations/reservations.module';
 import { ContactsModule } from './contacts/contacts.module';
 import { EcosystemModule } from './ecosystem/ecosystem.module';
 import { NewsModule } from './news/news.module';
+import { EventsModule } from './events/events.module';
 import { StationsModule } from './stations/stations.module';
 
 @Module({
@@ -32,6 +33,7 @@ import { StationsModule } from './stations/stations.module';
     EcosystemModule,
     NewsModule,
     StationsModule,
+    EventsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

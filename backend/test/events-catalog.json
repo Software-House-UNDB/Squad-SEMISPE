@@ -1,0 +1,52 @@
+[
+  {
+    "slug": "evento-jornada-inova",
+    "title": "Jornada Inova São Luís",
+    "category": "training",
+    "startsOn": "2026-09-19",
+    "endsOn": "2026-09-19",
+    "description": "Capacitação e troca de conhecimentos na Jornada Inova São Luís, um dos encontros que movimentam o ecossistema de inovação do Parque.",
+    "location": "Parque Tecnológico de São Luís · Trapiche Santo Ângelo",
+    "imageAlt": "Plateia acompanha uma palestra da Jornada Inova São Luís"
+  },
+  {
+    "slug": "evento-forum-cidades",
+    "title": "Fórum de Cidades Digitais e Inteligentes",
+    "category": "forum",
+    "startsOn": "2026-08-20",
+    "endsOn": "2026-08-20",
+    "description": "Um encontro dedicado às cidades digitais e inteligentes, aproximando pessoas e iniciativas ligadas à inovação e à transformação das cidades.",
+    "location": "Parque Tecnológico de São Luís · Trapiche Santo Ângelo",
+    "imageAlt": "Plateia do Fórum de Cidades Digitais e Inteligentes"
+  },
+  {
+    "slug": "evento-lancamento",
+    "title": "Lançamento do Parque Tecnológico",
+    "category": "launch",
+    "startsOn": "2026-03-17",
+    "endsOn": "2026-03-17",
+    "description": "Registro do lançamento do Parque Tecnológico de São Luís, reunindo convidados e parceiros para apresentar esse espaço de conexão do ecossistema de inovação.",
+    "location": "Parque Tecnológico de São Luís · Trapiche Santo Ângelo",
+    "imageAlt": "Painel de convidados no palco do lançamento do Parque Tecnológico de São Luís"
+  },
+  {
+    "slug": "evento-global-game-jam",
+    "title": "Global Game Jam 2026",
+    "category": "game_jam",
+    "startsOn": "2026-01-30",
+    "endsOn": "2026-02-01",
+    "description": "Participantes reunidos para uma jornada de criação de jogos na Global Game Jam 2026. Confira o registro desse encontro no Parque Tecnológico.",
+    "location": "Parque Tecnológico de São Luís · Trapiche Santo Ângelo",
+    "imageAlt": "Participantes da Global Game Jam 2026 reunidos no Parque Tecnológico"
+  },
+  {
+    "slug": "evento-hackathon-mercado",
+    "title": "Hackathon do Mercado",
+    "category": "hackathon",
+    "startsOn": "2026-01-20",
+    "endsOn": "2026-01-21",
+    "description": "Equipes reunidas para colaborar, programar e desenvolver ideias no Hackathon do Mercado, parte da trajetória de eventos do Parque.",
+    "location": "Parque Tecnológico de São Luís · Trapiche Santo Ângelo",
+    "imageAlt": "Equipes programam em seus notebooks durante o Hackathon do Mercado"
+  }
+]
