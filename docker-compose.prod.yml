@@ -1,0 +1,97 @@
+# Ambiente de PRODUCAO (deploy pelo runner self-hosted).
+#
+# Nenhuma credencial fica neste arquivo: todas vem do ambiente do shell
+# (Secrets do GitHub Actions no deploy) ou de um .env fora do git.
+# Variaveis com ":?" sao obrigatorias: o compose aborta se faltarem.
+#
+# Uso manual no servidor:
+#   docker compose -f docker-compose.prod.yml --env-file /caminho/seguro/.env up -d --build
+#
+# So o nginx (semispe-front) publica porta. Backend e banco ficam na rede interna.
+name: semispe
+
+services:
+  semispe-db:
+    image: mysql:8.3
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?defina DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE:-semispe}
+      MYSQL_USER: ${DB_USERNAME:-semispe}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD}
+    volumes:
+      - semispe_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - backend
+
+  semispe-back:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: prod
+    image: semispe-back:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      semispe-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Quantos proxies confiaveis ha na frente da API (IP real no rate limit).
+      # 2 = proxy HTTPS do host + nginx do container (padrao, APP_BIND=127.0.0.1)
+      # 1 = so o nginx (APP_BIND=0.0.0.0, sem proxy na frente)
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      FRONTEND_URL: ${PUBLIC_URL:?defina PUBLIC_URL, a URL publica do site}
+      DB_HOST: semispe-db
+      DB_PORT: 3306
+      DB_USERNAME: ${DB_USERNAME:-semispe}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD}
+      DB_DATABASE: ${DB_DATABASE:-semispe}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CONTACT_TO: ${CONTACT_TO:-}
+      AURASSURE_ACCESS_ID: ${AURASSURE_ACCESS_ID:-}
+      AURASSURE_ACCESS_KEY: ${AURASSURE_ACCESS_KEY:-}
+    networks:
+      - backend
+      - frontend
+
+  semispe-front:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: prod
+      args:
+        VITE_API_URL: /api/
+    image: semispe-front:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      semispe-back:
+        condition: service_healthy
+    ports:
+      # Por padrao so localhost: coloque um proxy com HTTPS (Caddy/Nginx/Traefik)
+      # na frente. Para expor direto, use APP_BIND=0.0.0.0.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:80"
+    networks:
+      - frontend
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+volumes:
+  semispe_db_data:

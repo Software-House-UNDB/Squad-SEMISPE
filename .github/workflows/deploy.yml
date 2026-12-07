@@ -1,0 +1,101 @@
+# CI/CD: testa no GitHub e faz deploy no servidor proprio (runner self-hosted).
+#
+# Fluxo: push na main -> job "ci" (ubuntu-latest) testa e builda back e front
+#        -> job "deploy" (self-hosted) builda as imagens e sobe a stack.
+#
+# Credenciais: NUNCA no repositorio. Ficam no GitHub Environment "production"
+# (Settings > Environments > production) e entram so como variaveis de
+# ambiente do passo de deploy; o docker compose as interpola em memoria,
+# sem gravar .env em disco. Lista completa em DEPLOY.md.
+name: CI/CD (self-hosted)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: ci
+    runs-on: [self-hosted, linux]
+    environment: production
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+      COMPOSE_PROJECT_NAME: semispe
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build e deploy
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+          # Variables (nao sensiveis)
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+          APP_BIND: ${{ vars.APP_BIND }}
+          APP_PORT: ${{ vars.APP_PORT }}
+          TRUST_PROXY: ${{ vars.TRUST_PROXY }}
+          DB_DATABASE: ${{ vars.DB_DATABASE }}
+          DB_USERNAME: ${{ vars.DB_USERNAME }}
+          JWT_EXPIRES_IN: ${{ vars.JWT_EXPIRES_IN }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE }}
+          SMTP_REQUIRE_TLS: ${{ vars.SMTP_REQUIRE_TLS }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          CONTACT_TO: ${{ vars.CONTACT_TO }}
+          # Secrets
+          DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          AURASSURE_ACCESS_ID: ${{ secrets.AURASSURE_ACCESS_ID }}
+          AURASSURE_ACCESS_KEY: ${{ secrets.AURASSURE_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          # Vars vazias viram "nao definidas" para valerem os padroes do compose.
+          for v in APP_BIND APP_PORT TRUST_PROXY DB_DATABASE DB_USERNAME JWT_EXPIRES_IN \
+                   SMTP_PORT SMTP_SECURE SMTP_REQUIRE_TLS; do
+            if [ -z "${!v}" ]; then unset "$v"; fi
+          done
+          docker compose config --quiet
+          docker compose build --pull
+          docker compose up -d --remove-orphans --wait --wait-timeout 300
+
+      - name: Status
+        if: always()
+        run: docker compose ps
+
+      - name: Logs do backend em caso de falha
+        if: failure()
+        run: docker compose logs --tail 200 semispe-back
+
+      - name: Limpar imagens antigas
+        if: success()
+        run: docker image prune -f --filter "until=168h"
