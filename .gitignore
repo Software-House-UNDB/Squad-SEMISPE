@@ -3,3 +3,5 @@
 
 # Credenciais lidas pelo docker-compose.yml
 /.env
+.env.*
+!.env.example
