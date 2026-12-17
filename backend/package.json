@@ -16,6 +16,7 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:bootstrap:mysql": "npm run build && node test/production-bootstrap.mysql.smoke.cjs",
     "test:spaces:service": "ts-node test/spaces-service.smoke.ts",
     "test:spaces:http": "ts-node test/spaces-http.smoke.ts",
     "test:reservations:mysql": "ts-node test/reservations-mysql.smoke.ts",

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { InitialAdminService } from './initial-admin.service';
 
 @Module({
   imports: [
@@ -31,5 +32,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
       },
     }),
   ],
+  providers: [InitialAdminService],
 })
 export class DatabaseModule {}

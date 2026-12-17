@@ -20,16 +20,21 @@ async function main() {
   try {
     await dataSource.initialize();
     const migrations = await dataSource.runMigrations();
-    assert.equal(migrations.at(-1)?.name, 'CreateEvents1795900000000');
+    const eventsIndex = migrations.findIndex(
+      (migration) => migration.name === 'CreateEvents1795900000000',
+    );
+    assert.ok(eventsIndex >= 0);
     assert.equal((await dataSource.runMigrations()).length, 0);
-    await dataSource.undoLastMigration();
+    const revertedCount = migrations.length - eventsIndex;
+    for (let i = 0; i < revertedCount; i++)
+      await dataSource.undoLastMigration();
     const runner = dataSource.createQueryRunner();
     try {
       assert.equal(await runner.hasTable('events'), false);
     } finally {
       await runner.release();
     }
-    assert.equal((await dataSource.runMigrations()).length, 1);
+    assert.equal((await dataSource.runMigrations()).length, revertedCount);
     const schema = await dataSource.driver.createSchemaBuilder().log();
     assert.deepEqual(
       schema.upQueries.filter((query) => /\bevents\b/.test(query.query)),

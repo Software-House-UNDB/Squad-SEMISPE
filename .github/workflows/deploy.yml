@@ -1,6 +1,6 @@
 # CI/CD: testa no GitHub e faz deploy no servidor proprio (runner self-hosted).
 #
-# Fluxo: push na main -> job "ci" (ubuntu-latest) testa e builda back e front
+# Fluxo: push na developer -> job "ci" (ubuntu-latest) testa e builda back e front
 #        -> job "deploy" (self-hosted) builda as imagens e sobe a stack.
 #
 # Credenciais: NUNCA no repositorio. Ficam no GitHub Environment "production"
@@ -11,7 +11,7 @@ name: CI/CD (self-hosted)
 
 on:
   push:
-    branches: [main]
+    branches: [developer]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,7 @@ jobs:
 
   deploy:
     needs: ci
+    if: github.ref == 'refs/heads/developer'
     runs-on: [self-hosted, linux]
     environment: production
     timeout-minutes: 30
@@ -63,6 +64,7 @@ jobs:
           DB_DATABASE: ${{ vars.DB_DATABASE }}
           DB_USERNAME: ${{ vars.DB_USERNAME }}
           JWT_EXPIRES_IN: ${{ vars.JWT_EXPIRES_IN }}
+          BOOTSTRAP_ADMIN_NAME: ${{ vars.BOOTSTRAP_ADMIN_NAME }}
           SMTP_HOST: ${{ vars.SMTP_HOST }}
           SMTP_PORT: ${{ vars.SMTP_PORT }}
           SMTP_SECURE: ${{ vars.SMTP_SECURE }}
@@ -73,6 +75,8 @@ jobs:
           DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL }}
+          BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.BOOTSTRAP_ADMIN_PASSWORD }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           AURASSURE_ACCESS_ID: ${{ secrets.AURASSURE_ACCESS_ID }}
@@ -90,11 +94,15 @@ jobs:
 
       - name: Status
         if: always()
-        run: docker compose ps
+        # Inspeciona os containers sem interpolar novamente credenciais do Compose.
+        run: docker ps -a --filter label=com.docker.compose.project=semispe
 
       - name: Logs do backend em caso de falha
         if: failure()
-        run: docker compose logs --tail 200 semispe-back
+        run: |
+          docker ps -aq --filter label=com.docker.compose.project=semispe \
+            --filter label=com.docker.compose.service=semispe-back \
+            | xargs -r -I {} docker logs --tail 200 {}
 
       - name: Limpar imagens antigas
         if: success()
