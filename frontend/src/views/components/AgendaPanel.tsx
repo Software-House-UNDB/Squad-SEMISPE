@@ -19,6 +19,13 @@ export function AgendaPanel() {
     enabled: Boolean(selected && date),
     refetchInterval: 30_000,
   });
+  // Reservas aprovadas e bloqueios aparecem juntos, em ordem de horário; o bloqueio não mostra o motivo.
+  const slots = schedule.data
+    ? [
+        ...schedule.data.occupied.map((slot) => ({ ...slot, kind: 'occupied' as const })),
+        ...(schedule.data.blocked ?? []).map((slot) => ({ ...slot, kind: 'blocked' as const })),
+      ].sort((a, b) => a.startTime.localeCompare(b.startTime))
+    : [];
   return (
     <div className="max-w-4xl">
       <h1 className="text-3xl font-black">Agenda dos espaços</h1>
@@ -78,30 +85,35 @@ export function AgendaPanel() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="occupied-times-title" className="font-black">
-                          Horários ocupados
+                          Horários indisponíveis
                         </h2>
-                        {schedule.data.occupied.length > 0 && (
+                        {slots.length > 0 && (
                           <span className="rounded-full bg-semispe-blue-dark/5 px-3 py-1 text-xs font-bold text-semispe-blue-dark/65">
-                            {schedule.data.occupied.length}{' '}
-                            {schedule.data.occupied.length === 1 ? 'intervalo reservado' : 'intervalos reservados'}
+                            {slots.length} {slots.length === 1 ? 'intervalo indisponível' : 'intervalos indisponíveis'}
                           </span>
                         )}
                       </div>
-                      {schedule.data.occupied.length ? (
+                      {slots.length ? (
                         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                          {schedule.data.occupied.map((slot) => (
+                          {slots.map((slot) => (
                             <li
-                              key={slot.startTime}
+                              key={`${slot.kind}-${slot.startTime}`}
                               className="relative overflow-hidden rounded-xl border border-semispe-blue-dark/10 bg-semispe-surface/70 p-4 pl-5"
                             >
-                              <span className="absolute inset-y-0 left-0 w-1 bg-semispe-yellow" aria-hidden="true" />
+                              <span
+                                className={`absolute inset-y-0 left-0 w-1 ${slot.kind === 'blocked' ? 'bg-semispe-blue-dark/30' : 'bg-semispe-yellow'}`}
+                                aria-hidden="true"
+                              />
                               <div className="flex items-center justify-between gap-3">
                                 <span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-semispe-blue shadow-sm">
                                   <Clock3 className="h-4 w-4" aria-hidden="true" />
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-semispe-blue-dark/70 ring-1 ring-semispe-blue-dark/10">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-semispe-blue" aria-hidden="true" />
-                                  Ocupado
+                                  <span
+                                    className={`h-1.5 w-1.5 rounded-full ${slot.kind === 'blocked' ? 'bg-semispe-blue-dark/40' : 'bg-semispe-blue'}`}
+                                    aria-hidden="true"
+                                  />
+                                  {slot.kind === 'blocked' ? 'Indisponível' : 'Ocupado'}
                                 </span>
                               </div>
                               <div className="mt-4 flex items-center gap-5">

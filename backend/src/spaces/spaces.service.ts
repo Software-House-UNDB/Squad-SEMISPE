@@ -8,10 +8,23 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
 import { Space } from './entities/space.entity';
+import { saoLuisNow } from '../common/sao-luis-time';
 import {
   Reservation,
   ReservationStatus,
 } from '../reservations/entities/reservation.entity';
+
+export interface SpaceReservationCounts {
+  total: number;
+  upcomingPending: number;
+  upcomingApproved: number;
+}
+
+export type AdminSpace = Space & { reservations: SpaceReservationCounts };
+
+// Reserva ainda não encerrada: depois de hoje, ou hoje com término por vir.
+const NOT_ENDED =
+  '(reservation.date > :today OR (reservation.date = :today AND reservation.endTime > :time))';
 
 @Injectable()
 export class SpacesService {
@@ -27,6 +40,48 @@ export class SpacesService {
 
   findAll(): Promise<Space[]> {
     return this.spacesRepository.find();
+  }
+
+  /** Espaços com a contagem de reservas, para o painel decidir exclusão e avisos. */
+  async findAllForAdmin(): Promise<AdminSpace[]> {
+    const spaces = await this.spacesRepository.find({ order: { name: 'ASC' } });
+    const { date, time } = saoLuisNow();
+    const rows = await this.spacesRepository.manager
+      .createQueryBuilder(Reservation, 'reservation')
+      .select('reservation.spaceId', 'spaceId')
+      .addSelect('COUNT(*)', 'total')
+      .addSelect(
+        `SUM(CASE WHEN reservation.status = :pending AND ${NOT_ENDED} THEN 1 ELSE 0 END)`,
+        'upcomingPending',
+      )
+      .addSelect(
+        `SUM(CASE WHEN reservation.status = :approved AND ${NOT_ENDED} THEN 1 ELSE 0 END)`,
+        'upcomingApproved',
+      )
+      .setParameters({
+        today: date,
+        time,
+        pending: ReservationStatus.PENDING,
+        approved: ReservationStatus.APPROVED,
+      })
+      .groupBy('reservation.spaceId')
+      .getRawMany<{
+        spaceId: number | string;
+        total: string;
+        upcomingPending: string;
+        upcomingApproved: string;
+      }>();
+    const counts = new Map(rows.map((row) => [Number(row.spaceId), row]));
+    return spaces.map((space) => {
+      const row = counts.get(space.id);
+      return Object.assign(space, {
+        reservations: {
+          total: Number(row?.total ?? 0),
+          upcomingPending: Number(row?.upcomingPending ?? 0),
+          upcomingApproved: Number(row?.upcomingApproved ?? 0),
+        },
+      });
+    });
   }
 
   async findOne(id: number): Promise<Space> {
@@ -53,19 +108,14 @@ export class SpacesService {
         ),
       );
       if (dto.capacity !== undefined || dto.equipment !== undefined) {
-        const localNow = new Date(
-          Date.now() - 3 * 60 * 60 * 1000,
-        ).toISOString();
+        const { date, time } = saoLuisNow();
         const reservations = await manager
           .createQueryBuilder(Reservation, 'reservation')
           .where('reservation.spaceId = :spaceId', { spaceId: id })
           .andWhere('reservation.status = :status', {
             status: ReservationStatus.APPROVED,
           })
-          .andWhere(
-            '(reservation.date > :today OR (reservation.date = :today AND reservation.endTime > :time))',
-            { today: localNow.slice(0, 10), time: localNow.slice(11, 19) },
-          )
+          .andWhere(NOT_ENDED, { today: date, time })
           .setLock('pessimistic_write')
           .getMany();
         if (

@@ -11,6 +11,8 @@ export interface SpaceSchedule {
   date: string;
   active: boolean;
   occupied: { startTime: string; endTime: string }[];
+  /** Trechos bloqueados pela administração neste dia (sem motivo) */
+  blocked: { startTime: string; endTime: string }[];
 }
 
 export function fetchSchedule(spaceId: number, date: string, signal?: AbortSignal): Promise<SpaceSchedule> {

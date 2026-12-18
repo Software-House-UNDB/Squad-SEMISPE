@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   ParseIntPipe,
   Patch,
@@ -31,6 +32,15 @@ export class SpacesController {
   @Get()
   findAll() {
     return this.spacesService.findAll();
+  }
+
+  // Declarada antes de ':id' para não cair no ParseIntPipe.
+  @Get('admin')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  findAllForAdmin() {
+    return this.spacesService.findAllForAdmin();
   }
 
   @Get(':id')

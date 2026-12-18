@@ -13,6 +13,7 @@ import { Role, User } from '../users/entities/user.entity';
 import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
 import { Space, SpaceState } from './entities/space.entity';
+import { SpaceBlock } from './blocks/space-block.entity';
 import { SpacesModule } from './spaces.module';
 import { SpacesService } from './spaces.service';
 
@@ -57,6 +58,12 @@ describe('SpacesController (HTTP, validação e permissões)', () => {
       .fn<Promise<Space>, [number, UpdateSpaceDto]>()
       .mockResolvedValue(space),
     remove: jest.fn<Promise<void>, [number]>().mockResolvedValue(undefined),
+    findAllForAdmin: jest.fn().mockResolvedValue([
+      {
+        ...space,
+        reservations: { total: 2, upcomingPending: 1, upcomingApproved: 0 },
+      },
+    ]),
   };
   const mutations: MutationRequest[] = [
     { method: 'post', path: '/api/spaces', payload, handler: 'create' },
@@ -93,6 +100,8 @@ describe('SpacesController (HTTP, validação e permissões)', () => {
       ],
     })
       .overrideProvider(getRepositoryToken(Space))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(SpaceBlock))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({
@@ -167,6 +176,8 @@ describe('SpacesController (HTTP, validação e permissões)', () => {
             ...payload,
             id: 1,
             description: null,
+            location: null,
+            amenities: [],
             state: SpaceState.ACTIVE,
             createdAt: '2026-01-01T12:00:00.000Z',
             updatedAt: '2026-01-01T12:00:00.000Z',
@@ -265,6 +276,38 @@ describe('SpacesController (HTTP, validação e permissões)', () => {
     expect(service.update).toHaveBeenCalledWith(1, {
       equipment: [],
       photoUrls: [],
+    });
+  });
+
+  describe('GET /api/spaces/admin', () => {
+    it('exige autenticação', async () => {
+      await request(app.getHttpServer()).get('/api/spaces/admin').expect(401);
+      expect(service.findAllForAdmin).not.toHaveBeenCalled();
+    });
+
+    it('recusa usuário comum', async () => {
+      await request(app.getHttpServer())
+        .get('/api/spaces/admin')
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(403);
+      expect(service.findAllForAdmin).not.toHaveBeenCalled();
+    });
+
+    it('devolve os espaços com a contagem de reservas para admin, sem cair na rota :id', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/api/spaces/admin')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(
+        (response.body as { reservations: unknown }[])[0].reservations,
+      ).toEqual({
+        total: 2,
+        upcomingPending: 1,
+        upcomingApproved: 0,
+      });
+      expect(service.findAllForAdmin).toHaveBeenCalledTimes(1);
+      expect(service.findOne).not.toHaveBeenCalled();
     });
   });
 });

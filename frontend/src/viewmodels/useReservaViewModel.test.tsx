@@ -19,6 +19,8 @@ const space: Space = {
   description: null,
   equipment: ['Projetor'],
   photoUrls: [],
+  location: null,
+  amenities: [],
   state: 'active',
 };
 const account: UserAccount = {
@@ -36,6 +38,7 @@ const schedule = {
   date: '2099-06-10',
   active: true,
   occupied: [{ startTime: '09:00:00', endTime: '10:00:00' }],
+  blocked: [],
 };
 let client: QueryClient;
 beforeEach(() => {
@@ -140,6 +143,27 @@ describe('reserva integrada', () => {
     if (status === 401) expect(hook.expired).toHaveBeenCalledTimes(1);
     if (status === 409) expect(hook.result.current.composer?.id).toBe('inicio');
   });
+  it('explica quando o horário foi bloqueado pela administração', async () => {
+    vi.mocked(submitReservation).mockRejectedValue(new ApiError(409, 'O espaço está bloqueado neste horário.'));
+    const hook = setup();
+    await hook.toReview();
+    act(() => hook.result.current.submit());
+    await waitFor(() => expect(hook.result.current.error).not.toBeNull());
+    expect(hook.result.current.error).toBe(
+      'Esse horário ficou indisponível porque o espaço foi bloqueado pela administração. Escolha outro horário ou edite a data.'
+    );
+    expect(hook.result.current.composer?.id).toBe('inicio');
+  });
+  it('mantém a mensagem de horário ocupado para os demais conflitos', async () => {
+    vi.mocked(submitReservation).mockRejectedValue(
+      new ApiError(409, 'O espaço já possui uma reserva aprovada neste horário.')
+    );
+    const hook = setup();
+    await hook.toReview();
+    act(() => hook.result.current.submit());
+    await waitFor(() => expect(hook.result.current.error).not.toBeNull());
+    expect(hook.result.current.error).toBe('Esse horário acabou de ser ocupado. Escolha outro horário ou edite a data.');
+  });
   it('não envia sem sessão', async () => {
     const hook = setup(null);
     await hook.toReview();
@@ -153,6 +177,7 @@ describe('reserva integrada', () => {
     vi.mocked(fetchSchedule).mockResolvedValue({
       ...schedule,
       occupied: [{ startTime: '08:00:00', endTime: '09:00:00' }],
+      blocked: [],
     });
     act(() => hook.result.current.submit());
     await waitFor(() => expect(hook.result.current.error).not.toBeNull());

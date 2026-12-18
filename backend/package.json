@@ -19,6 +19,7 @@
     "test:bootstrap:mysql": "npm run build && node test/production-bootstrap.mysql.smoke.cjs",
     "test:spaces:service": "ts-node test/spaces-service.smoke.ts",
     "test:spaces:http": "ts-node test/spaces-http.smoke.ts",
+    "test:spaces:blocks": "ts-node test/space-blocks.smoke.ts",
     "test:reservations:mysql": "ts-node test/reservations-mysql.smoke.ts",
     "test:reservations:docker": "node test/reservations-docker.smoke.cjs",
     "test:contacts:mysql": "ts-node test/contacts-mysql.smoke.ts",
