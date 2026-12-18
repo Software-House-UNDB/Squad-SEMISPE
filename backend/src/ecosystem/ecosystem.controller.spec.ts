@@ -16,6 +16,7 @@ import {
   EcosystemActor,
   EcosystemCategory,
 } from './entities/ecosystem-actor.entity';
+import { UserAccessEvent } from '../users/access/user-access-event.entity';
 
 describe('EcosystemController (HTTP)', () => {
   let app: INestApplication<Server>;
@@ -63,6 +64,8 @@ describe('EcosystemController (HTTP)', () => {
       ],
     })
       .overrideProvider(getRepositoryToken(EcosystemActor))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({

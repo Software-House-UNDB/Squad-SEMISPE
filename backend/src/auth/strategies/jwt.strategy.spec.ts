@@ -36,6 +36,23 @@ describe('JwtStrategy: estado atual da conta', () => {
       UnauthorizedException,
     );
   });
+  it('recusa sessão de conta desativada', async () => {
+    findOne.mockResolvedValue({
+      id: 1,
+      role: Role.ADMIN,
+      tokenVersion: 0,
+      deactivatedAt: new Date(),
+    });
+    await expect(
+      strategy.validate({
+        sub: 1,
+        tokenVersion: 0,
+        email: 'a@example.com',
+        role: Role.ADMIN,
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
   it('revoga tokens de versões anteriores à troca de senha', async () => {
     findOne.mockResolvedValue({ id: 1, role: Role.USER, tokenVersion: 1 });
     await expect(strategy.validate(payload)).rejects.toBeInstanceOf(

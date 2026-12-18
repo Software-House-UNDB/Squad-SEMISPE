@@ -16,6 +16,7 @@ import {
 } from '../src/reservations/entities/reservation.entity';
 import { Space } from '../src/spaces/entities/space.entity';
 import { Role, User } from '../src/users/entities/user.entity';
+import { UsersService } from '../src/users/users.service';
 
 async function main() {
   assert.match(
@@ -256,7 +257,8 @@ async function main() {
       .expect(200);
     await http().delete(`/api/ideas/${ideaId}`).set(newUserAuth).expect(409);
     await http().delete(`/api/users/${userId}`).set(newUserAuth).expect(409);
-    await http().delete(`/api/users/${userId}`).set(auth).expect(409);
+    // Administradores não usam as rotas antigas para outras contas.
+    await http().delete(`/api/users/${userId}`).set(auth).expect(403);
     assert.equal(await users.countBy({ id: userId }), 1);
     assert.equal(
       (await dataSource.getRepository(Idea).findOneByOrFail({ id: ideaId }))
@@ -264,17 +266,11 @@ async function main() {
       IdeaStatus.IMPLEMENTED,
     );
     // Nem duas trocas concorrentes de senha podem reutilizar a mesma versão.
+    // Direto no service: pela rota, a primeira troca revogaria o token da segunda.
+    const usersService = app.get(UsersService);
     await Promise.all([
-      http()
-        .patch(`/api/users/${userId}`)
-        .set(auth)
-        .send({ password: 'ConcurrentPasswordA1!' })
-        .expect(200),
-      http()
-        .patch(`/api/users/${userId}`)
-        .set(auth)
-        .send({ password: 'ConcurrentPasswordB1!' })
-        .expect(200),
+      usersService.update(userId, { password: 'ConcurrentPasswordA1!' }),
+      usersService.update(userId, { password: 'ConcurrentPasswordB1!' }),
     ]);
     assert.equal((await users.findOneByOrFail({ id: userId })).tokenVersion, 3);
     await http().get(`/api/users/${userId}`).set(newUserAuth).expect(401);
@@ -286,7 +282,12 @@ async function main() {
         role: Role.USER,
       }),
     );
-    await http().delete(`/api/users/${removable.id}`).set(auth).expect(200);
+    await http().delete(`/api/users/${removable.id}`).set(auth).expect(403);
+    const removableLogin = await login('removable@example.com');
+    await http()
+      .delete(`/api/users/${removable.id}`)
+      .set({ Authorization: `Bearer ${removableLogin.accessToken}` })
+      .expect(200);
     assert.equal(await users.countBy({ id: removable.id }), 0);
     console.log(
       'HTTP/MySQL: ideias avaliadas preservadas, exclusão sem vínculo permitida, tokens revogados e trocas concorrentes de senha OK.',

@@ -10,6 +10,7 @@ import { AuthModule } from '../auth/auth.module';
 import { Role, User } from '../users/entities/user.entity';
 import { ReservationsController } from './reservations.controller';
 import { ReservationsService } from './reservations.service';
+import { UserAccessEvent } from '../users/access/user-access-event.entity';
 
 describe('ReservationsController (HTTP)', () => {
   let app: INestApplication<Server>;
@@ -92,6 +93,8 @@ describe('ReservationsController (HTTP)', () => {
     })
       .overrideProvider(ThrottlerStorage)
       .useValue(storage)
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
+      .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({
         findOneBy: jest.fn().mockImplementation(({ id }: { id: number }) =>

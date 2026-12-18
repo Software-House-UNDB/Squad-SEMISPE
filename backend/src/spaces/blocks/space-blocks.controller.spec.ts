@@ -10,6 +10,7 @@ import { Space } from '../entities/space.entity';
 import { SpacesModule } from '../spaces.module';
 import { BlockReason, SpaceBlock } from './space-block.entity';
 import { SpaceBlocksService } from './space-blocks.service';
+import { UserAccessEvent } from '../../users/access/user-access-event.entity';
 
 describe('SpaceBlocksController (permissões e repasse)', () => {
   let app: INestApplication<Server>;
@@ -53,6 +54,8 @@ describe('SpaceBlocksController (permissões e repasse)', () => {
       .overrideProvider(getRepositoryToken(Space))
       .useValue({})
       .overrideProvider(getRepositoryToken(SpaceBlock))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({

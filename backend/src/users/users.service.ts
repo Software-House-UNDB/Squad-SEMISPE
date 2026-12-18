@@ -9,6 +9,10 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
+import {
+  LAST_ADMIN_MESSAGE,
+  lockActiveAdmins,
+} from './access/user-access.service';
 
 const SALT_ROUNDS = 10;
 
@@ -85,9 +89,14 @@ export class UsersService {
 
   async remove(id: number): Promise<void> {
     try {
-      const result = await this.usersRepository.delete(id);
-      if (result.affected === 0)
-        throw new NotFoundException(`User with id ${id} not found`);
+      await this.usersRepository.manager.transaction(async (manager) => {
+        const admins = await lockActiveAdmins(manager);
+        if (admins.length === 1 && admins[0].id === id)
+          throw new ConflictException(LAST_ADMIN_MESSAGE);
+        const result = await manager.delete(User, id);
+        if (result.affected === 0)
+          throw new NotFoundException(`User with id ${id} not found`);
+      });
     } catch (error) {
       if (
         error instanceof QueryFailedError &&

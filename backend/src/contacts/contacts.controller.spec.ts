@@ -11,6 +11,7 @@ import { ContactMailerService } from './contact-mailer.service';
 import { ContactsModule } from './contacts.module';
 import { ContactsService } from './contacts.service';
 import { Contact } from './entities/contact.entity';
+import { UserAccessEvent } from '../users/access/user-access-event.entity';
 
 describe('ContactsController (HTTP)', () => {
   let app: INestApplication<Server>;
@@ -57,6 +58,8 @@ describe('ContactsController (HTTP)', () => {
       .overrideProvider(ThrottlerStorage)
       .useValue(storage)
       .overrideProvider(getRepositoryToken(Contact))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({
