@@ -391,8 +391,10 @@ curl -X POST http://localhost:3000/api/spaces \
     "name": "Miniauditório",
     "description": "Espaço para palestras e apresentações.",
     "capacity": 60,
+    "location": "Bloco A, térreo",
     "photoUrls": ["https://example.com/miniauditorio.jpg"],
-    "equipment": ["Projetor", "Microfone"]
+    "equipment": ["Projetor", "Microfone"],
+    "amenities": ["Ar-condicionado", "Wi-Fi gratuito", "Acessibilidade para cadeirantes"]
   }'
 ```
 
@@ -406,11 +408,19 @@ Resposta de exemplo (`201`):
   "capacity": 60,
   "photoUrls": ["https://example.com/miniauditorio.jpg"],
   "equipment": ["Projetor", "Microfone"],
+  "location": "Bloco A, térreo",
+  "amenities": ["Ar-condicionado", "Wi-Fi gratuito", "Acessibilidade para cadeirantes"],
   "state": "active",
   "createdAt": "2026-10-13T12:00:00.000Z",
   "updatedAt": "2026-10-13T12:00:00.000Z"
 }
 ```
+
+`location` (até 150 caracteres) é opcional e indica onde o espaço fica no Parque.
+`amenities` são comodidades informativas (até 30 itens, 100 caracteres cada, sem
+repetição); diferente de `equipment`, não são solicitadas na reserva. O painel
+oferece atalhos para as cinco comodidades padrão: `Ar-condicionado`,
+`Wi-Fi gratuito`, `Lousa interativa`, `Caixa de som` e `Microfones sem fio`.
 
 Guarde o `id` real retornado. Substitua o `1` dos exemplos seguintes por esse
 valor; o banco pode já ter utilizado outros IDs.
@@ -420,6 +430,38 @@ valor; o banco pode já ter utilizado outros IDs.
 ```bash
 curl -X GET http://localhost:3000/api/spaces
 ```
+
+### Listar espaços com reservas (admin)
+
+Usada pelo painel administrativo. Exige token de administrador.
+
+```bash
+curl -X GET http://localhost:3000/api/spaces/admin \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+Cada espaço vem com a contagem das suas reservas:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Miniauditório",
+    "state": "active",
+    "reservations": { "total": 4, "upcomingPending": 1, "upcomingApproved": 2 }
+  }
+]
+```
+
+(Os demais campos do espaço foram omitidos no exemplo.)
+
+- `total`: todas as reservas do espaço, em qualquer situação. Com `total > 0`, a
+  exclusão é recusada (`409`); desative o espaço.
+- `upcomingPending` e `upcomingApproved`: reservas pendentes e aprovadas ainda
+  não encerradas, no horário de São Luís. O painel usa esses números para avisar
+  antes de desativar.
+
+Sem token: `401`. Token de usuário comum: `403`.
 
 ### Buscar espaço por id
 
@@ -464,7 +506,8 @@ curl -X PATCH http://localhost:3000/api/spaces/1 \
   -d '{"equipment": [], "photoUrls": [], "description": null}'
 ```
 
-`null` não é aceito em `name`, `capacity`, `equipment`, `photoUrls` ou `state`.
+`null` não é aceito em `name`, `capacity`, `equipment`, `photoUrls`,
+`amenities` ou `state`. `description` e `location` aceitam `null` para limpar o valor.
 Listas vazias removem os itens do cadastro; não apagam arquivos de imagens.
 
 ### Remover espaço

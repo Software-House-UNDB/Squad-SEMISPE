@@ -11,6 +11,15 @@ export enum SpaceState {
   INACTIVE = 'inactive',
 }
 
+/**
+ * Em desenvolvimento, o synchronize cria colunas JSON NOT NULL com o valor
+ * null nas linhas existentes; a API sempre devolve uma lista.
+ */
+export const jsonListTransformer = {
+  from: (value: string[] | null): string[] => value ?? [],
+  to: (value: string[]): string[] => value,
+};
+
 @Entity('spaces')
 export class Space {
   @PrimaryGeneratedColumn()
@@ -30,6 +39,14 @@ export class Space {
 
   @Column({ type: 'json' })
   equipment: string[] = [];
+
+  // Onde o espaço fica dentro do Parque (ex.: "Bloco A, 2º andar").
+  @Column({ type: 'varchar', length: 150, nullable: true })
+  location: string | null = null;
+
+  // Comodidades informativas; diferente de equipment, não são pedidas na reserva.
+  @Column({ type: 'json', transformer: jsonListTransformer })
+  amenities: string[] = [];
 
   @Column({ type: 'enum', enum: SpaceState, default: SpaceState.ACTIVE })
   state: SpaceState = SpaceState.ACTIVE;
