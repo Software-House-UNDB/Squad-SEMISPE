@@ -4,6 +4,7 @@ import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
+import { DEACTIVATED_MESSAGE } from './auth.messages';
 
 export interface LoginResponse {
   accessToken: string;
@@ -39,6 +40,10 @@ export class AuthService {
 
     if (!user || !passwordMatches) {
       throw new UnauthorizedException('Credenciais inválidas');
+    }
+    // Só depois de conferir a senha, para não revelar quais contas existem.
+    if (user.deactivatedAt) {
+      throw new UnauthorizedException(DEACTIVATED_MESSAGE);
     }
 
     const payload: JwtPayload = {

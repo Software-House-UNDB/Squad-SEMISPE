@@ -50,6 +50,10 @@ export class User {
   @Column({ type: 'int', default: 0 })
   tokenVersion: number = 0;
 
+  // null = conta ativa. Desativada: não faz login e perde as sessões.
+  @Column({ type: 'datetime', nullable: true })
+  deactivatedAt: Date | null = null;
+
   @CreateDateColumn()
   createdAt: Date;
 

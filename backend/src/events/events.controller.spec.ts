@@ -9,6 +9,7 @@ import { Role, User } from '../users/entities/user.entity';
 import { Event, EventCategory } from './entities/event.entity';
 import { EventsModule } from './events.module';
 import { EventsService } from './events.service';
+import { UserAccessEvent } from '../users/access/user-access-event.entity';
 
 describe('EventsController (HTTP)', () => {
   let app: INestApplication<Server>;
@@ -59,6 +60,8 @@ describe('EventsController (HTTP)', () => {
       ],
     })
       .overrideProvider(getRepositoryToken(Event))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({

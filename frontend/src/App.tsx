@@ -9,6 +9,8 @@ import { AgendaPanel } from './views/components/AgendaPanel';
 import { ReservaPanel } from './views/components/ReservaPanel';
 import { AdminPage } from './views/pages/AdminPage';
 import { AdminReservationsPage } from './views/pages/AdminReservationsPage';
+import { AdminSpacesPage } from './views/pages/AdminSpacesPage';
+import { AdminUsersPage } from './views/pages/AdminUsersPage';
 import { AdminOverview } from './views/components/admin/AdminOverview';
 import { AdminPlannedModule } from './views/components/admin/AdminPlannedModule';
 import { ProfilePage } from './views/pages/ProfilePage';
@@ -37,6 +39,8 @@ export default function App() {
         <Route path="/admin" element={<AdminPage />}>
           <Route index element={<AdminOverview />} />
           <Route path="reservas" element={<AdminReservationsPage />} />
+          <Route path="espacos" element={<AdminSpacesPage />} />
+          <Route path="usuarios" element={<AdminUsersPage />} />
           <Route path=":moduleId" element={<AdminPlannedModule />} />
         </Route>
         <Route path="/estrutura" element={<EstruturaPage />}>

@@ -5,9 +5,18 @@ import { User } from './entities/user.entity';
 import { UsersService } from './users.service';
 
 describe('UsersService: integridade e sessões', () => {
+  const adminsQb = {
+    where: jest.fn(),
+    andWhere: jest.fn(),
+    orderBy: jest.fn(),
+    setLock: jest.fn(),
+    getMany: jest.fn(),
+  };
   const manager = {
     findOne: jest.fn(),
     save: jest.fn(),
+    delete: jest.fn(),
+    createQueryBuilder: jest.fn(),
     transaction: jest.fn(),
   };
   const repo = { delete: jest.fn(), manager };
@@ -29,6 +38,13 @@ describe('UsersService: integridade e sessões', () => {
       (callback: (em: EntityManager) => unknown) =>
         callback(manager as unknown as EntityManager),
     );
+    Object.values(adminsQb).forEach((fn) => fn.mockReturnValue(adminsQb));
+    adminsQb.getMany.mockResolvedValue([
+      Object.assign(new User(), { id: 5 }),
+      Object.assign(new User(), { id: 6 }),
+    ]);
+    manager.createQueryBuilder.mockReturnValue(adminsQb);
+    manager.delete.mockResolvedValue({ affected: 1 });
     service = new UsersService(repo as unknown as Repository<User>);
   });
   it('troca senha sob lock e incrementa a versão da sessão', async () => {
@@ -55,8 +71,18 @@ describe('UsersService: integridade e sessões', () => {
       NotFoundException,
     );
   });
+  it('não deixa o último administrador ativo excluir a própria conta', async () => {
+    adminsQb.getMany.mockResolvedValue([Object.assign(new User(), { id: 1 })]);
+    await expect(service.remove(1)).rejects.toThrow(
+      new ConflictException(
+        'O sistema precisa de pelo menos um administrador ativo.',
+      ),
+    );
+    expect(manager.delete).not.toHaveBeenCalled();
+    expect(adminsQb.setLock).toHaveBeenCalledWith('pessimistic_write');
+  });
   it('traduz FK de ideias em conflito, sem apagar o histórico', async () => {
-    repo.delete.mockRejectedValue(
+    manager.delete.mockRejectedValue(
       new QueryFailedError(
         'DELETE',
         [],
@@ -66,7 +92,7 @@ describe('UsersService: integridade e sessões', () => {
     await expect(service.remove(1)).rejects.toBeInstanceOf(ConflictException);
   });
   it('preserva outros erros e 404 de exclusão', async () => {
-    repo.delete
+    manager.delete
       .mockRejectedValueOnce(new Error('DB offline'))
       .mockResolvedValueOnce({ affected: 0 });
     await expect(service.remove(1)).rejects.toThrow('DB offline');

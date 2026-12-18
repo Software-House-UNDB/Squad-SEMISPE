@@ -11,15 +11,17 @@ import {
 } from '../models/auth.model';
 import { ApiError } from '../services/api';
 import { useAuth } from './useAuth';
+import { DEACTIVATED_ACCOUNT_MESSAGE } from '../models/auth-messages';
 
 export type AuthMode = 'entrar' | 'cadastro';
 
 /** Campos do cadastro que recebem máscara enquanto a pessoa digita */
 type MaskedField = 'phone' | 'cpf' | 'cnpj';
 
-function errorMessage(error: unknown, mode: AuthMode): string {
+export function authErrorMessage(error: unknown, mode: AuthMode): string {
   if (error instanceof ApiError) {
-    if (mode === 'entrar' && error.status === 401) return 'E-mail ou senha incorretos.';
+    if (mode === 'entrar' && error.status === 401)
+      return error.message === DEACTIVATED_ACCOUNT_MESSAGE ? error.message : 'E-mail ou senha incorretos.';
     if (error.status === 429) return 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.';
     // E-mail, CPF ou CNPJ já cadastrados: o backend diz qual
     if (error.status === 409) return error.message;
@@ -94,7 +96,7 @@ export function useAuthModalViewModel(initialMode: AuthMode, onSuccess: () => vo
       await auth.login({ email: values.email.toLowerCase(), password: values.password });
       onSuccess();
     } catch (cause) {
-      setError(errorMessage(cause, 'entrar'));
+      setError(authErrorMessage(cause, 'entrar'));
       setIsSubmitting(false);
     }
   });
@@ -106,7 +108,7 @@ export function useAuthModalViewModel(initialMode: AuthMode, onSuccess: () => vo
     try {
       await auth.createAccount(request);
     } catch (cause) {
-      setError(errorMessage(cause, 'cadastro'));
+      setError(authErrorMessage(cause, 'cadastro'));
       setIsSubmitting(false);
       return;
     }

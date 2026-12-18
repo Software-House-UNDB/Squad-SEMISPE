@@ -8,6 +8,8 @@ import * as request from 'supertest';
 import { AuthModule } from '../auth/auth.module';
 import { Role, User } from './entities/user.entity';
 import { UsersService } from './users.service';
+import { UserAccessService } from './access/user-access.service';
+import { UserAccessEvent } from './access/user-access-event.entity';
 
 describe('UsersController: autorização HTTP', () => {
   let app: INestApplication<Server>;
@@ -41,10 +43,18 @@ describe('UsersController: autorização HTTP', () => {
         AuthModule,
       ],
     })
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
+      .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({})
       .overrideProvider(UsersService)
       .useValue(service)
+      .overrideProvider(UserAccessService)
+      .useValue({
+        list: jest
+          .fn()
+          .mockResolvedValue({ items: [], total: 0, page: 1, limit: 20 }),
+      })
       .compile();
     app = module.createNestApplication<INestApplication<Server>>();
     app.setGlobalPrefix('api');
@@ -131,7 +141,7 @@ describe('UsersController: autorização HTTP', () => {
       .expect(200);
   });
   it.each(['get', 'patch', 'delete'] as const)(
-    'protege %s por proprietário ou admin',
+    'protege %s: somente o dono da conta',
     async (method) => {
       const payload = method === 'patch' ? { password: 'changed123' } : {};
       await request(app.getHttpServer())
@@ -150,13 +160,29 @@ describe('UsersController: autorização HTTP', () => {
         .set('Authorization', `Bearer ${userToken}`)
         .send(payload)
         .expect(200);
+      // Administradores gerenciam outras contas só pelas rotas de perfil e situação.
       await request(app.getHttpServer())
         [method]('/api/users/3')
         .set('Authorization', `Bearer ${adminToken}`)
         .send(payload)
-        .expect(200);
+        .expect(403);
+      if (method === 'patch') expect(service.update).toHaveBeenCalledTimes(1);
+      if (method === 'delete') expect(service.remove).toHaveBeenCalledTimes(1);
     },
   );
+  it.each([
+    ['/api/users/2', { role: 'admin' }],
+    ['/api/users/2', { deactivatedAt: null }],
+    ['/api/users/me', { role: 'admin' }],
+    ['/api/users/me', { deactivatedAt: null }],
+  ])('recusa autopromoção ou reativação em %s com %j', async (path, body) => {
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send(body)
+      .expect(400);
+    expect(service.update).not.toHaveBeenCalled();
+  });
   it('não expõe o hash da senha', async () => {
     const response = await request(app.getHttpServer())
       .get('/api/users/2')
@@ -240,7 +266,7 @@ describe('UsersController: autorização HTTP', () => {
     },
   );
 
-  it('bloqueia identificação do próprio admin e preserva a gestão administrativa de outras contas', async () => {
+  it('bloqueia identificação do próprio admin e a edição de outras contas por esta rota', async () => {
     await request(app.getHttpServer())
       .patch('/api/users/1')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -251,6 +277,7 @@ describe('UsersController: autorização HTTP', () => {
       .patch('/api/users/2')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'Nome corrigido' })
-      .expect(200);
+      .expect(403);
+    expect(service.update).not.toHaveBeenCalled();
   });
 });

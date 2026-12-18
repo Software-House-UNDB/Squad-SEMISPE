@@ -6,15 +6,18 @@ import {
   AirVent,
   ArrowRight,
   Camera,
+  MapPin,
   Mic,
   Presentation,
+  Sparkles,
   Speaker,
   Users,
   Wifi,
   type LucideIcon,
 } from 'lucide-react';
 import { BRAND_ACCENTS, type SectionAccent } from '../../models/brand.model';
-import { type Space, type SpaceAmenity } from '../../models/space.model';
+import { findDefaultAmenity, type Space, type SpaceAmenity } from '../../models/space.model';
+import { secondaryButtonClass } from './ui/formStyles';
 import { useEstruturaContext } from '../../viewmodels/useEstruturaViewModel';
 
 const AMENITY_ICONS: Record<SpaceAmenity['id'], LucideIcon> = {
@@ -81,8 +84,37 @@ function SpaceCard({ space, reservaHref, index }: { space: Space; reservaHref: s
 
       <div className="flex-1 flex flex-col p-5">
         <h3 className="text-lg font-black leading-snug">{space.name}</h3>
+        {space.location && (
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-semispe-blue-dark/65">
+            <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            {space.location}
+          </p>
+        )}
         {space.description && (
           <p className="mt-1.5 text-sm text-semispe-blue-dark/75 leading-relaxed">{space.description}</p>
+        )}
+        {space.amenities.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Comodidades do espaço">
+            {space.amenities.map((amenity) => {
+              const id = findDefaultAmenity(amenity);
+              const Icon = id ? AMENITY_ICONS[id] : Sparkles;
+              const colors = id ? AMENITY_COLORS[id] : BRAND_ACCENTS.azul;
+              return (
+                <li
+                  key={amenity}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white pl-1 pr-2.5 py-1 text-[11px] font-bold ring-1 ring-semispe-blue-dark/10"
+                >
+                  <span
+                    className="grid place-items-center w-5 h-5 rounded-full"
+                    style={{ background: colors.tint, color: colors.onLight }}
+                  >
+                    <Icon className="w-3 h-3" aria-hidden="true" />
+                  </span>
+                  {amenity}
+                </li>
+              );
+            })}
+          </ul>
         )}
         {space.equipment.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Equipamentos disponíveis">
@@ -127,36 +159,63 @@ export function SpacesOverview() {
         <h2 id="comodidades" className="text-[11px] font-black tracking-[0.2em] uppercase text-semispe-blue-dark/65">
           Comodidades
         </h2>
-        <ul className="mt-3 flex flex-wrap gap-2">
+        <p id="comodidades-dica" className="mt-1 text-xs text-semispe-blue-dark/65">
+          Selecione para ver os espaços que têm todas as comodidades escolhidas.
+        </p>
+        <ul className="mt-3 flex flex-wrap items-center gap-2" aria-describedby="comodidades-dica">
           {vm.amenities.map((amenity) => {
             const Icon = AMENITY_ICONS[amenity.id];
             const colors = AMENITY_COLORS[amenity.id];
+            const selected = vm.selectedAmenities.includes(amenity.id);
             return (
-              <li
-                key={amenity.id}
-                className="inline-flex items-center gap-2 rounded-full bg-white pl-1.5 pr-3.5 py-1.5 text-xs font-bold shadow-sm ring-1 ring-semispe-blue-dark/10"
-              >
-                <span
-                  className="grid place-items-center w-6 h-6 rounded-full"
-                  style={{ background: colors.tint, color: colors.onLight }}
+              <li key={amenity.id}>
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => vm.toggleAmenity(amenity.id)}
+                  className={`inline-flex items-center gap-2 rounded-full pl-1.5 pr-3.5 py-1.5 text-xs font-bold shadow-sm ring-1 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-semispe-blue-dark ${selected ? 'bg-semispe-blue-dark text-white ring-semispe-blue-dark' : 'bg-white ring-semispe-blue-dark/10 hover:ring-semispe-blue-dark/30'}`}
                 >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-                {amenity.label}
+                  <span
+                    className="grid place-items-center w-6 h-6 rounded-full"
+                    style={{ background: colors.tint, color: colors.onLight }}
+                  >
+                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                  {amenity.label}
+                </button>
               </li>
             );
           })}
+          {vm.selectedAmenities.length > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={vm.clearAmenities}
+                className="px-2 py-1.5 text-xs font-bold underline underline-offset-2 cursor-pointer"
+              >
+                Limpar filtros
+              </button>
+            </li>
+          )}
         </ul>
       </section>
 
       <SpacesLoadState />
       <ul className="mt-10 grid gap-5 lg:gap-6 sm:grid-cols-2 min-[85rem]:grid-cols-3">
-        {vm.spaces.map((space, index) => (
+        {vm.filteredSpaces.map((space, index) => (
           <li key={space.id}>
             <SpaceCard space={space} reservaHref={vm.reservaHref(space.id)} index={index} />
           </li>
         ))}
       </ul>
+      {vm.spaces.length > 0 && vm.filteredSpaces.length === 0 && (
+        <div role="status" className="mt-6 rounded-2xl bg-white p-6 text-sm shadow-sm ring-1 ring-semispe-blue-dark/10">
+          <p className="font-bold">Nenhum espaço com todas as comodidades selecionadas.</p>
+          <button type="button" className={`${secondaryButtonClass} mt-4`} onClick={vm.clearAmenities}>
+            Limpar filtros
+          </button>
+        </div>
+      )}
     </div>
   );
 }

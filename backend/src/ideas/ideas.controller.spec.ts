@@ -9,6 +9,7 @@ import { Role, User } from '../users/entities/user.entity';
 import { Idea, IdeaCategory, IdeaStatus } from './entities/idea.entity';
 import { IdeasModule } from './ideas.module';
 import { IdeasService } from './ideas.service';
+import { UserAccessEvent } from '../users/access/user-access-event.entity';
 
 describe('IdeasController (HTTP, validação e permissões)', () => {
   let app: INestApplication<Server>;
@@ -57,6 +58,8 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
       ],
     })
       .overrideProvider(getRepositoryToken(Idea))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({

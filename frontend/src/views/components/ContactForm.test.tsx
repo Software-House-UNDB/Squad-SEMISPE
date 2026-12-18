@@ -34,7 +34,8 @@ it('envia sem login somente os quatro campos normalizados e confirma o recebimen
   expect(sendContact).toHaveBeenCalledExactlyOnceWith({
     name: 'Maria Silva', email: 'maria@example.com', subject: 'Visita ao Parque', message: 'Gostaria de conhecer os espaços.',
   });
-  expect(document.activeElement).toBe(screen.getByRole('status'));
+  // O foco vai para o aviso num efeito após a renderização.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('status')));
   expect(screen.getByRole('status').textContent).not.toMatch(/e-mail enviado/i);
   fireEvent.click(screen.getByRole('button', { name: /Enviar outra mensagem/ }));
   expect((screen.getByLabelText(/^Nome/) as HTMLInputElement).value).toBe('');

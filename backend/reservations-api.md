@@ -18,7 +18,7 @@ requer armazenamento compartilhado e configuração explícita do proxy.
 | Método | Rota | Acesso | Resultado |
 | --- | --- | --- | --- |
 | POST | `/reservations` | Usuário autenticado (Bearer JWT) | Envia uma solicitação com anexos; retorna 201 |
-| GET | `/reservations/spaces/:spaceId/schedule?date=AAAA-MM-DD` | Público | Horários ocupados por reservas aprovadas, sem dados pessoais |
+| GET | `/reservations/spaces/:spaceId/schedule?date=AAAA-MM-DD` | Público | Horários ocupados por reservas aprovadas (`occupied`) e trechos bloqueados pela administração (`blocked`), sem dados pessoais nem motivo do bloqueio |
 | GET | `/reservations` | Administrador (Bearer JWT) | Lista paginada de solicitações |
 | GET | `/reservations/summary` | Administrador (Bearer JWT) | Contagem geral por status e total |
 | GET | `/reservations/mine` | Usuário autenticado | Lista paginada apenas das próprias reservas |
@@ -203,7 +203,26 @@ banco vazio, com `NODE_ENV=production` e sem sincronização automática.
 
 Erros principais: 400 (dados, intervalo, espaço inativo, capacidade ou anexos
 inválidos), 401/403 (autenticação/perfil), 404 (recurso inexistente), 409
-(sobreposição ou transição de status inválida), 413 (arquivo acima do limite).
+(sobreposição, transição de status inválida ou horário bloqueado), 413 (arquivo
+acima do limite).
+
+Exemplo de agenda de um dia com bloqueio:
+
+```json
+{
+  "spaceId": 6,
+  "date": "2099-06-11",
+  "active": true,
+  "occupied": [{ "startTime": "09:00:00", "endTime": "10:00:00" }],
+  "blocked": [{ "startTime": "00:00:00", "endTime": "23:59:59" }]
+}
+```
+
+Um bloqueio de vários dias aparece recortado em cada dia. Criar ou aprovar uma
+reserva que se sobreponha a um bloqueio retorna 409 com a mensagem
+`O espaço está bloqueado neste horário.`; rejeitar e cancelar continuam
+permitidos. Os bloqueios são gerenciados em `/api/spaces/:id/blocks` (veja
+`api.md`).
 
 ## Validação
 

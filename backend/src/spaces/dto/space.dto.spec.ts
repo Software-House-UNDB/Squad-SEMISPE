@@ -185,4 +185,83 @@ describe('Space DTOs (ValidationPipe)', () => {
     });
     await expect(update(payload)).rejects.toMatchObject({ response });
   });
+
+  describe('localização e comodidades', () => {
+    async function messagesOf(payload: Record<string, unknown>) {
+      const error = (await create({ ...requiredFields, ...payload }).catch(
+        (e: unknown) => e,
+      )) as BadRequestException;
+      expect(error).toBeInstanceOf(BadRequestException);
+      return (error.getResponse() as { message: string[] }).message;
+    }
+
+    it('aceita location e amenities válidos, removendo espaços nas bordas', async () => {
+      const result = await create({
+        ...requiredFields,
+        location: '  Bloco A  ',
+        amenities: [' Wi-Fi gratuito ', 'Copa'],
+      });
+      expect(result.location).toBe('Bloco A');
+      expect(result.amenities).toEqual(['Wi-Fi gratuito', 'Copa']);
+    });
+
+    it('aceita location null e amenities vazia', async () => {
+      expect(
+        await create({ ...requiredFields, location: null, amenities: [] }),
+      ).toEqual({ ...requiredFields, location: null, amenities: [] });
+    });
+
+    it('trata location em branco como ausência de localização', async () => {
+      expect(
+        (await create({ ...requiredFields, location: '   ' })).location,
+      ).toBeNull();
+      expect(await update({ location: '' })).toEqual({ location: null });
+    });
+
+    it('rejeita location com mais de 150 caracteres', async () => {
+      expect(await messagesOf({ location: 'a'.repeat(151) })).toContain(
+        'A localização deve ter no máximo 150 caracteres.',
+      );
+    });
+
+    it.each([[['']], [[1]], [['Copa', 'Copa']], ['Copa']])(
+      'rejeita comodidades inválidas: %j',
+      async (amenities) => {
+        await expect(
+          create({ ...requiredFields, amenities }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      },
+    );
+
+    it('rejeita comodidade repetida com mensagem em português', async () => {
+      expect(await messagesOf({ amenities: ['Copa', 'Copa'] })).toContain(
+        'As comodidades não podem se repetir.',
+      );
+    });
+
+    it('rejeita comodidade com mais de 100 caracteres', async () => {
+      expect(await messagesOf({ amenities: ['a'.repeat(101)] })).toContain(
+        'Cada comodidade deve ter no máximo 100 caracteres.',
+      );
+    });
+
+    it('rejeita mais de 30 comodidades', async () => {
+      const amenities = Array.from({ length: 31 }, (_, i) => `Item ${i}`);
+      expect(await messagesOf({ amenities })).toContain(
+        'Informe no máximo 30 comodidades.',
+      );
+    });
+
+    it('rejeita null em amenities', async () => {
+      await expect(update({ amenities: null })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('PATCH sem amenities preserva a ausência da lista', async () => {
+      const result = await update({ capacity: 10 });
+      expect(result).toEqual({ capacity: 10 });
+      expect(result).not.toHaveProperty('amenities');
+    });
+  });
 });

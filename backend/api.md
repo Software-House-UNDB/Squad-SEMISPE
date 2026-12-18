@@ -95,12 +95,24 @@ nunca a senha ou outros dados pessoais.
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | POST | `/api/users` | Público; novos usuários recebem `user` |
-| GET | `/api/users` | Administrador |
-| GET/PATCH/DELETE | `/api/users/:id` | Próprio usuário ou administrador |
+| GET | `/api/users` | Administrador (lista paginada com filtros) |
+| GET | `/api/users/:id/access` | Administrador |
+| PATCH | `/api/users/:id/role` | Administrador (nunca a própria conta) |
+| PATCH | `/api/users/:id/status` | Administrador (nunca a própria conta) |
+| GET/PATCH/DELETE | `/api/users/:id` | Somente o próprio usuário |
+| GET/PATCH | `/api/users/me` | Usuário autenticado |
 
 Nas rotas protegidas, envie `Authorization: Bearer TOKEN`.
 Sem token, token inválido/expirado ou conta excluída: `401`.
-Usuário comum tentando listar usuários ou acessar outra conta: `403`.
+Usuário comum tentando listar usuários, ou qualquer pessoa (inclusive
+administrador) tentando ver, editar ou excluir outra conta por `/api/users/:id`:
+`403`. Administradores gerenciam outras contas apenas pelas rotas de perfil e
+situação, que validam as regras e registram o histórico.
+
+Conta desativada: o login responde `401` com
+`Conta desativada. Procure a administração do Parque.` (somente quando a senha
+está correta; com senha errada continua `Credenciais inválidas`), e tokens já
+emitidos deixam de valer.
 O JWT é validado contra o banco a cada requisição; email e papel atuais
 prevalecem sobre os dados antigos do token. Falhas do banco não são tratadas
 como credenciais inválidas. A versão de sessão é conferida contra `tokenVersion`
@@ -120,6 +132,7 @@ Modelo de usuário (`User`):
 | `phone`       | não         | formatação é removida antes de salvar; aceita 10 ou 11 dígitos       |
 | `password`    | sim (na criação) | mínimo de 8 caracteres; nunca retornado nas respostas          |
 | `role`        | —           | definido pelo backend (`user` por padrão); não pode ser enviado pelo cliente |
+| `deactivatedAt` | —         | `null` para conta ativa; data da desativação. Alterado só pela rota de situação |
 
 `cpf`/`cnpj` aceitam entrada formatada (ex.: `123.456.789-09`) — os
 caracteres não numéricos são removidos automaticamente antes da validação e
@@ -177,12 +190,67 @@ curl -X POST http://localhost:3000/api/users \
   }'
 ```
 
-### Listar usuários
+### Listar usuários (admin)
 
 ```bash
-curl -X GET http://localhost:3000/api/users \
-  -H "Authorization: Bearer TOKEN"
+curl "http://localhost:3000/api/users?search=maria&role=user&status=active&page=1&limit=20" \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
 ```
+
+Todos os filtros são opcionais. `search` procura em nome e e-mail (texto
+literal: `%` e `_` não são curingas); `role` = `user` ou `admin`; `status` =
+`active` ou `inactive`; `limit` padrão 20, máximo 100. Ordem: nome.
+
+```json
+{ "items": [{ "id": 2, "name": "Maria", "email": "maria@example.com", "role": "user", "deactivatedAt": null }], "total": 1, "page": 1, "limit": 20 }
+```
+
+(Os demais campos da conta foram omitidos; senha e `tokenVersion` nunca são
+retornados.)
+
+### Detalhes de acesso de uma conta (admin)
+
+```bash
+curl http://localhost:3000/api/users/2/access \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+```json
+{
+  "reservations": 2,
+  "ideas": 0,
+  "events": [
+    { "id": 5, "action": "promoted", "createdAt": "2026-12-02T19:40:00.000Z", "actor": { "id": 1, "name": "Pedro Brasil" } }
+  ]
+}
+```
+
+`action`: `promoted`, `demoted`, `deactivated` ou `reactivated`, do mais
+recente para o mais antigo. `actor` fica `null` se a conta de quem fez a
+mudança foi excluída.
+
+### Mudar perfil ou situação (admin)
+
+```bash
+curl -X PATCH http://localhost:3000/api/users/2/role \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN" \
+  -H "Content-Type: application/json" \
+  -d '{ "role": "admin" }'
+
+curl -X PATCH http://localhost:3000/api/users/2/status \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN" \
+  -H "Content-Type: application/json" \
+  -d '{ "active": false }'
+```
+
+Respondem a conta atualizada. Cada mudança efetiva grava um evento no
+histórico; pedir o que já vale (ex.: promover quem já é admin) não grava nada.
+Rebaixar e desativar encerram as sessões abertas da conta. Reservas, ideias e
+bloqueios continuam vinculados.
+
+- `403`: alterar a própria conta (`Você não pode alterar o perfil ou a situação da sua própria conta.`), ou quem pediu deixou de ser administrador ativo durante a operação.
+- `404`: conta inexistente.
+- `409`: `O sistema precisa de pelo menos um administrador ativo.` ou `Reative a conta antes de promovê-la.`
 
 ### Buscar usuário por id
 
@@ -391,8 +459,10 @@ curl -X POST http://localhost:3000/api/spaces \
     "name": "Miniauditório",
     "description": "Espaço para palestras e apresentações.",
     "capacity": 60,
+    "location": "Bloco A, térreo",
     "photoUrls": ["https://example.com/miniauditorio.jpg"],
-    "equipment": ["Projetor", "Microfone"]
+    "equipment": ["Projetor", "Microfone"],
+    "amenities": ["Ar-condicionado", "Wi-Fi gratuito", "Acessibilidade para cadeirantes"]
   }'
 ```
 
@@ -406,11 +476,19 @@ Resposta de exemplo (`201`):
   "capacity": 60,
   "photoUrls": ["https://example.com/miniauditorio.jpg"],
   "equipment": ["Projetor", "Microfone"],
+  "location": "Bloco A, térreo",
+  "amenities": ["Ar-condicionado", "Wi-Fi gratuito", "Acessibilidade para cadeirantes"],
   "state": "active",
   "createdAt": "2026-10-13T12:00:00.000Z",
   "updatedAt": "2026-10-13T12:00:00.000Z"
 }
 ```
+
+`location` (até 150 caracteres) é opcional e indica onde o espaço fica no Parque.
+`amenities` são comodidades informativas (até 30 itens, 100 caracteres cada, sem
+repetição); diferente de `equipment`, não são solicitadas na reserva. O painel
+oferece atalhos para as cinco comodidades padrão: `Ar-condicionado`,
+`Wi-Fi gratuito`, `Lousa interativa`, `Caixa de som` e `Microfones sem fio`.
 
 Guarde o `id` real retornado. Substitua o `1` dos exemplos seguintes por esse
 valor; o banco pode já ter utilizado outros IDs.
@@ -420,6 +498,38 @@ valor; o banco pode já ter utilizado outros IDs.
 ```bash
 curl -X GET http://localhost:3000/api/spaces
 ```
+
+### Listar espaços com reservas (admin)
+
+Usada pelo painel administrativo. Exige token de administrador.
+
+```bash
+curl -X GET http://localhost:3000/api/spaces/admin \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+Cada espaço vem com a contagem das suas reservas:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Miniauditório",
+    "state": "active",
+    "reservations": { "total": 4, "upcomingPending": 1, "upcomingApproved": 2 }
+  }
+]
+```
+
+(Os demais campos do espaço foram omitidos no exemplo.)
+
+- `total`: todas as reservas do espaço, em qualquer situação. Com `total > 0`, a
+  exclusão é recusada (`409`); desative o espaço.
+- `upcomingPending` e `upcomingApproved`: reservas pendentes e aprovadas ainda
+  não encerradas, no horário de São Luís. O painel usa esses números para avisar
+  antes de desativar.
+
+Sem token: `401`. Token de usuário comum: `403`.
 
 ### Buscar espaço por id
 
@@ -464,7 +574,8 @@ curl -X PATCH http://localhost:3000/api/spaces/1 \
   -d '{"equipment": [], "photoUrls": [], "description": null}'
 ```
 
-`null` não é aceito em `name`, `capacity`, `equipment`, `photoUrls` ou `state`.
+`null` não é aceito em `name`, `capacity`, `equipment`, `photoUrls`,
+`amenities` ou `state`. `description` e `location` aceitam `null` para limpar o valor.
 Listas vazias removem os itens do cadastro; não apagam arquivos de imagens.
 
 ### Remover espaço
@@ -508,12 +619,90 @@ Outros casos para conferir no Postman:
 - Fazer login com uma conta criada por `POST /api/users` e usar seu token nas
   alterações de espaços → `403`, pois o cadastro padrão recebe `role: "user"`.
 
+### Bloqueios de espaços (admin)
+
+Um bloqueio impede reservas num período contínuo de um espaço. Todas as rotas
+exigem token de administrador (sem token: `401`; usuário comum: `403`).
+
+`startAt` e `endAt` usam o formato `AAAA-MM-DDTHH:mm`, no horário de São Luís,
+sem fuso (o mesmo de um `<input type="datetime-local">`). Uma reserva que apenas
+encosta no bloqueio (termina quando ele começa, ou começa quando ele termina)
+não conflita.
+
+#### Listar bloqueios de um espaço
+
+```bash
+curl http://localhost:3000/api/spaces/1/blocks \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+```json
+[
+  {
+    "id": 3,
+    "spaceId": 1,
+    "startAt": "2099-06-10T14:00",
+    "endAt": "2099-06-12T09:30",
+    "reason": "maintenance",
+    "note": "Troca do ar-condicionado",
+    "createdAt": "2099-06-01T12:00:00.000Z",
+    "createdBy": { "id": 7, "name": "Administrador" }
+  }
+]
+```
+
+Ordem: do início mais recente para o mais antigo. `reason` aceita
+`maintenance`, `internal_use`, `institutional_event` e `other`.
+
+#### Consultar reservas no período (antes de confirmar)
+
+```bash
+curl "http://localhost:3000/api/spaces/1/blocks/conflicts?startAt=2099-06-10T14:00&endAt=2099-06-12T09:30" \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+Resposta: `{ "pending": 1, "approved": 2 }`. As reservas não são alteradas
+pelo bloqueio; o painel apenas avisa sobre elas.
+
+#### Criar bloqueio
+
+```bash
+curl -X POST http://localhost:3000/api/spaces/1/blocks \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "startAt": "2099-06-10T14:00",
+    "endAt": "2099-06-12T09:30",
+    "reason": "maintenance",
+    "note": "Troca do ar-condicionado"
+  }'
+```
+
+Resposta `201` no mesmo formato da listagem. O administrador responsável vem
+do token. Erros:
+
+- `400`: formato de data inválido, motivo inválido, observação com mais de 500
+  caracteres, fim antes do início, fim no passado ou duração acima de 366 dias.
+- `404`: espaço inexistente.
+- `409`: `Já existe um bloqueio neste período.`
+
+#### Remover bloqueio
+
+```bash
+curl -X DELETE http://localhost:3000/api/spaces/1/blocks/3 \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+`404` se o bloqueio não existir nesse espaço. `409` para bloqueio já
+encerrado: `Bloqueios encerrados ficam no histórico e não podem ser removidos.`
+
 ### Testes automatizados de espaços
 
 ```bash
 docker compose exec semispe-back npm test -- --runInBand
 docker compose exec semispe-back npm run test:spaces:service
 docker compose exec semispe-back npm run test:spaces:http
+docker compose exec semispe-back npm run test:spaces:blocks
 ```
 
 A suíte Jest confere os DTOs e as permissões do controller. Os dois testes
