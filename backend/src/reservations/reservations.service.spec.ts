@@ -147,6 +147,15 @@ describe('ReservationsService', () => {
       expect(manager.save).not.toHaveBeenCalled();
     });
 
+    it('permite cancelar aprovada mesmo com bloqueio no horário', async () => {
+      blocks.assertNotBlocked.mockRejectedValue(blocked);
+      record.status = ReservationStatus.APPROVED;
+      await expect(
+        service.review(10, { status: ReservationStatus.CANCELLED }, 7),
+      ).resolves.toMatchObject({ status: 'cancelled' });
+      expect(blocks.assertNotBlocked).not.toHaveBeenCalled();
+    });
+
     it('permite rejeitar pendente mesmo com bloqueio no horário', async () => {
       blocks.assertNotBlocked.mockRejectedValue(blocked);
       await expect(

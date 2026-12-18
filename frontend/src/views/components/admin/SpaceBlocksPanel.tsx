@@ -10,8 +10,7 @@ import {
   type BlockReason,
   type SpaceBlock,
 } from '../../../models/space-block.model';
-import { useSpaceBlocksViewModel } from '../../../viewmodels/useSpaceBlocksViewModel';
-import { spacesAdminError } from '../../../viewmodels/useAdminSpacesViewModel';
+import { blocksAdminError, useSpaceBlocksViewModel } from '../../../viewmodels/useSpaceBlocksViewModel';
 import { cn } from '../../../utils/cn';
 import { fieldClass, primaryButtonClass, secondaryButtonClass } from '../ui/formStyles';
 import { BlockCreateDialog, BlockRemoveDialog } from './BlockDialogs';
@@ -211,7 +210,7 @@ export function SpaceBlocksPanel({
           </p>
         ) : vm.blocks.isError ? (
           <div role="alert" className="rounded-2xl bg-white p-6 text-sm">
-            <p>{spacesAdminError(vm.blocks.error)}</p>
+            <p>{blocksAdminError(vm.blocks.error)}</p>
             <button className={`${secondaryButtonClass} mt-4`} onClick={() => void vm.blocks.refetch()}>
               Tentar novamente
             </button>

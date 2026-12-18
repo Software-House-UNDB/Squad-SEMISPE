@@ -17,6 +17,13 @@ export function localParkTime(now = new Date()): { today: string; nowMinutes: nu
   };
 }
 
+/** Agora no horário do Parque, no formato YYYY-MM-DDTHH:mm */
+export function parkDateTime(now = new Date()): string {
+  const { today, nowMinutes } = localParkTime(now);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${today}T${pad(Math.floor(nowMinutes / 60))}:${pad(nowMinutes % 60)}`;
+}
+
 export function intervalAvailable(schedule: SpaceSchedule, start: string, end: string): boolean {
   // A API usa HH:mm:ss; normaliza também horários de meia hora do formulário.
   const seconds = (value: string) => {

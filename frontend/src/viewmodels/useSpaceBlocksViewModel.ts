@@ -8,17 +8,19 @@ import {
   fetchBlockConflicts,
   fetchSpaceBlocks,
 } from '../services/space-blocks.service';
-import { localParkTime } from '../utils/reservationSchedule';
-import { minutesToTime } from '../utils/formatters';
+import { parkDateTime } from '../utils/reservationSchedule';
 import { adminQueryKey } from './useAdminReservationsViewModel';
-import { spacesAdminError } from './useAdminSpacesViewModel';
 
 const retry = (count: number, error: Error) => !(error instanceof ApiError && error.status < 500) && count < 1;
 
-/** Agora no horário do Parque, no formato dos bloqueios (YYYY-MM-DDTHH:mm) */
-function parkNow(): string {
-  const { today, nowMinutes } = localParkTime();
-  return `${today}T${minutesToTime(nowMinutes)}`;
+/** Mensagens do back-end são específicas (ex.: "Bloqueio não encontrado."); só 403 e falhas de rede são genéricas */
+export function blocksAdminError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 403)
+      return 'Sua conta não tem permissão para esta operação. Entre novamente com uma conta administrativa.';
+    if (error.status < 500) return error.message;
+  }
+  return 'Não foi possível concluir a operação. Confira a conexão e tente novamente.';
 }
 
 export function useSpaceBlocksViewModel(
@@ -68,7 +70,7 @@ export function useSpaceBlocksViewModel(
         onSessionExpired();
         return false;
       }
-      setNotice({ kind: 'error', message: spacesAdminError(error) });
+      setNotice({ kind: 'error', message: blocksAdminError(error) });
       return false;
     } finally {
       saving.current = false;
@@ -102,7 +104,7 @@ export function useSpaceBlocksViewModel(
 
   return {
     blocks,
-    split: splitBlocks(blocks.data ?? [], parkNow()),
+    split: splitBlocks(blocks.data ?? [], parkDateTime()),
     review,
     pendingCreate,
     confirmCreate,

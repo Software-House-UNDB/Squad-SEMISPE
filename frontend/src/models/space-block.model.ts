@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parkDateTime } from '../utils/reservationSchedule';
 
 export type BlockReason = 'maintenance' | 'internal_use' | 'institutional_event' | 'other';
 
@@ -57,6 +58,9 @@ export const blockFormSchema = z
     // Dia inteiro aceita o mesmo dia; com horário, o fim precisa ser posterior.
     if (start && end && (form.wholeDay ? end < start : end <= start))
       context.addIssue({ code: 'custom', path: [endField], message: END_AFTER_START });
+    // Mesma regra do back-end, avisada antes de abrir a confirmação.
+    else if (end && (form.wholeDay ? `${end}T23:59` : end) <= parkDateTime())
+      context.addIssue({ code: 'custom', path: [endField], message: 'O bloqueio precisa terminar no futuro.' });
   });
 
 export type BlockFormData = z.infer<typeof blockFormSchema>;
@@ -75,9 +79,11 @@ export function splitBlocks(
   blocks: readonly SpaceBlock[],
   now: string
 ): { current: SpaceBlock[]; ended: SpaceBlock[] } {
+  const byStart = (a: SpaceBlock, b: SpaceBlock) => a.startAt.localeCompare(b.startAt);
   return {
-    current: blocks.filter((block) => block.endAt > now),
-    ended: blocks.filter((block) => block.endAt <= now),
+    // Próximos: o mais perto primeiro. Encerrados: o mais recente primeiro.
+    current: blocks.filter((block) => block.endAt > now).sort(byStart),
+    ended: blocks.filter((block) => block.endAt <= now).sort((a, b) => byStart(b, a)),
   };
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BLOCK_REASONS,
   blockFormSchema,
@@ -84,5 +84,42 @@ describe('bloqueios: modelo', () => {
     ['2099-06-10T00:00', '2099-06-12T23:59', 'De 10/06/2099 a 12/06/2099 (dias inteiros)'],
   ])('descreve o período %s – %s', (startAt, endAt, text) => {
     expect(formatBlockPeriod(startAt, endAt)).toBe(text);
+  });
+
+  describe('fim no passado', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('recusa período que já terminou, no horário do Parque', () => {
+      // 12:31 UTC = 09:31 em São Luís
+      vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(new Date('2099-06-10T12:31:00Z'));
+      const result = blockFormSchema.safeParse({ ...base, startAt: '2099-06-10T08:00', endAt: '2099-06-10T09:30' });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.message)).toContain('O bloqueio precisa terminar no futuro.');
+      expect(
+        blockFormSchema.safeParse({ ...base, startAt: '2099-06-10T08:00', endAt: '2099-06-10T09:32' }).success
+      ).toBe(true);
+    });
+
+    it('aceita dia inteiro de hoje enquanto o dia não acabou', () => {
+      vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(new Date('2099-06-10T12:31:00Z'));
+      expect(
+        blockFormSchema.safeParse({ ...base, wholeDay: true, startDate: '2099-06-10', endDate: '2099-06-10' }).success
+      ).toBe(true);
+    });
+  });
+
+  it('ordena próximos do mais perto ao mais distante e encerrados do mais recente ao mais antigo', () => {
+    const at = (id: number, startAt: string, endAt: string) => ({ ...block(id, endAt), startAt });
+    const { current, ended } = splitBlocks(
+      [
+        at(1, '2099-08-01T08:00', '2099-08-01T09:00'),
+        at(2, '2099-07-01T08:00', '2099-07-01T09:00'),
+        at(3, '2000-01-01T08:00', '2000-01-01T09:00'),
+        at(4, '2000-05-01T08:00', '2000-05-01T09:00'),
+      ],
+      '2099-06-10T09:30'
+    );
+    expect(current.map((item) => item.id)).toEqual([2, 1]);
+    expect(ended.map((item) => item.id)).toEqual([4, 3]);
   });
 });

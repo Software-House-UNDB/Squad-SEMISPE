@@ -119,4 +119,12 @@ describe('bloqueios: viewmodel', () => {
     await act(() => hook.result.current.confirmCreate());
     expect(hook.expired).toHaveBeenCalled();
   });
+
+  it('mostra a mensagem do back-end quando o bloqueio já não existe', async () => {
+    vi.mocked(deleteSpaceBlock).mockRejectedValue(new ApiError(404, 'Bloqueio não encontrado.'));
+    const hook = await setup();
+    act(() => hook.result.current.requestRemove(block));
+    await act(() => hook.result.current.confirmRemove());
+    expect(hook.result.current.notice).toEqual({ kind: 'error', message: 'Bloqueio não encontrado.' });
+  });
 });

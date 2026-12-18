@@ -13,6 +13,7 @@ describe('SpaceBlocksService', () => {
   const qb = {
     where: jest.fn(),
     andWhere: jest.fn(),
+    setLock: jest.fn(),
     getOne: jest.fn(),
   };
   const manager = {
@@ -100,6 +101,18 @@ describe('SpaceBlocksService', () => {
       new BadRequestException(message),
     );
     expect(manager.save).not.toHaveBeenCalled();
+  });
+
+  it('lê bloqueios com trava, sem depender da ordem das consultas', async () => {
+    await service.create(1, dto, 7);
+    await service.assertNotBlocked(manager as unknown as EntityManager, {
+      spaceId: 1,
+      date: '2099-06-11',
+      startTime: '09:00',
+      endTime: '10:00',
+    });
+    expect(qb.setLock).toHaveBeenCalledTimes(2);
+    expect(qb.setLock).toHaveBeenCalledWith('pessimistic_read');
   });
 
   it('recusa bloqueio sobreposto a outro do mesmo espaço', async () => {

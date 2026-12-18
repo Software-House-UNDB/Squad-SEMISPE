@@ -126,6 +126,8 @@ export class SpaceBlocksService {
           startAt: toSqlDateTime(dto.startAt),
           endAt: toSqlDateTime(dto.endAt),
         })
+        // Leitura travada: vê o bloqueio mais recente mesmo em REPEATABLE READ.
+        .setLock('pessimistic_read')
         .getOne();
       if (overlapping) {
         throw new ConflictException('Já existe um bloqueio neste período.');
@@ -174,6 +176,7 @@ export class SpaceBlocksService {
         'block.startAt < TIMESTAMP(:date, :endTime) AND block.endAt > TIMESTAMP(:date, :startTime)',
         { date: slot.date, startTime: slot.startTime, endTime: slot.endTime },
       )
+      .setLock('pessimistic_read')
       .getOne();
     if (block) throw new ConflictException(BLOCKED_MESSAGE);
   }
