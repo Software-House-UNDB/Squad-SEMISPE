@@ -8,6 +8,7 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
 import { Space } from './entities/space.entity';
+import { saoLuisNow } from '../common/sao-luis-time';
 import {
   Reservation,
   ReservationStatus,
@@ -20,12 +21,6 @@ export interface SpaceReservationCounts {
 }
 
 export type AdminSpace = Space & { reservations: SpaceReservationCounts };
-
-/** Data e hora locais de São Luís (UTC-03:00), no formato das colunas DATE e TIME. */
-function saoLuisNow(): { date: string; time: string } {
-  const local = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
-  return { date: local.slice(0, 10), time: local.slice(11, 19) };
-}
 
 // Reserva ainda não encerrada: depois de hoje, ou hoje com término por vir.
 const NOT_ENDED =

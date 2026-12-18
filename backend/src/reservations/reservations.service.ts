@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Space, SpaceState } from '../spaces/entities/space.entity';
 import { SpacesService } from '../spaces/spaces.service';
+import { SpaceBlocksService } from '../spaces/blocks/space-blocks.service';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { QueryReservationsDto } from './dto/query-reservations.dto';
 import { ReviewReservationDto } from './dto/review-reservation.dto';
@@ -19,6 +20,19 @@ import {
 } from './entities/reservation.entity';
 import { ReservationFiles, validateFiles } from './reservation-files';
 
+/** Só o horário da reserva, para a checagem de bloqueios. */
+const slotOf = ({
+  spaceId,
+  date,
+  startTime,
+  endTime,
+}: Pick<Reservation, 'spaceId' | 'date' | 'startTime' | 'endTime'>) => ({
+  spaceId,
+  date,
+  startTime,
+  endTime,
+});
+
 @Injectable()
 export class ReservationsService {
   constructor(
@@ -28,6 +42,7 @@ export class ReservationsService {
     private readonly attachments: Repository<ReservationAttachment>,
     private readonly spaces: SpacesService,
     private readonly dataSource: DataSource,
+    private readonly blocks: SpaceBlocksService,
   ) {}
 
   async create(
@@ -42,6 +57,7 @@ export class ReservationsService {
       const space = await this.lockSpace(manager, dto.spaceId);
       this.validateSpace(space, dto);
       await this.assertAvailable(manager, dto);
+      await this.blocks.assertNotBlocked(manager, slotOf(dto));
       const reservation = await manager.save(
         Reservation,
         manager.create(Reservation, {
@@ -242,6 +258,7 @@ export class ReservationsService {
       date,
       active: space.state === SpaceState.ACTIVE,
       occupied: reservations,
+      blocked: await this.blocks.blockedSlotsOn(spaceId, date),
     };
   }
 
@@ -268,6 +285,7 @@ export class ReservationsService {
         this.validateSpace(space, reservation);
         this.validatePeriod(reservation);
         await this.assertAvailable(manager, reservation);
+        await this.blocks.assertNotBlocked(manager, slotOf(reservation));
       }
       reservation.status = dto.status;
       reservation.reviewNote = dto.reviewNote ?? null;

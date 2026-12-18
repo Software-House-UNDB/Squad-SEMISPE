@@ -551,12 +551,90 @@ Outros casos para conferir no Postman:
 - Fazer login com uma conta criada por `POST /api/users` e usar seu token nas
   alterações de espaços → `403`, pois o cadastro padrão recebe `role: "user"`.
 
+### Bloqueios de espaços (admin)
+
+Um bloqueio impede reservas num período contínuo de um espaço. Todas as rotas
+exigem token de administrador (sem token: `401`; usuário comum: `403`).
+
+`startAt` e `endAt` usam o formato `AAAA-MM-DDTHH:mm`, no horário de São Luís,
+sem fuso (o mesmo de um `<input type="datetime-local">`). Uma reserva que apenas
+encosta no bloqueio (termina quando ele começa, ou começa quando ele termina)
+não conflita.
+
+#### Listar bloqueios de um espaço
+
+```bash
+curl http://localhost:3000/api/spaces/1/blocks \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+```json
+[
+  {
+    "id": 3,
+    "spaceId": 1,
+    "startAt": "2099-06-10T14:00",
+    "endAt": "2099-06-12T09:30",
+    "reason": "maintenance",
+    "note": "Troca do ar-condicionado",
+    "createdAt": "2099-06-01T12:00:00.000Z",
+    "createdBy": { "id": 7, "name": "Administrador" }
+  }
+]
+```
+
+Ordem: do início mais recente para o mais antigo. `reason` aceita
+`maintenance`, `internal_use`, `institutional_event` e `other`.
+
+#### Consultar reservas no período (antes de confirmar)
+
+```bash
+curl "http://localhost:3000/api/spaces/1/blocks/conflicts?startAt=2099-06-10T14:00&endAt=2099-06-12T09:30" \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+Resposta: `{ "pending": 1, "approved": 2 }`. As reservas não são alteradas
+pelo bloqueio; o painel apenas avisa sobre elas.
+
+#### Criar bloqueio
+
+```bash
+curl -X POST http://localhost:3000/api/spaces/1/blocks \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "startAt": "2099-06-10T14:00",
+    "endAt": "2099-06-12T09:30",
+    "reason": "maintenance",
+    "note": "Troca do ar-condicionado"
+  }'
+```
+
+Resposta `201` no mesmo formato da listagem. O administrador responsável vem
+do token. Erros:
+
+- `400`: formato de data inválido, motivo inválido, observação com mais de 500
+  caracteres, fim antes do início, fim no passado ou duração acima de 366 dias.
+- `404`: espaço inexistente.
+- `409`: `Já existe um bloqueio neste período.`
+
+#### Remover bloqueio
+
+```bash
+curl -X DELETE http://localhost:3000/api/spaces/1/blocks/3 \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+`404` se o bloqueio não existir nesse espaço. `409` para bloqueio já
+encerrado: `Bloqueios encerrados ficam no histórico e não podem ser removidos.`
+
 ### Testes automatizados de espaços
 
 ```bash
 docker compose exec semispe-back npm test -- --runInBand
 docker compose exec semispe-back npm run test:spaces:service
 docker compose exec semispe-back npm run test:spaces:http
+docker compose exec semispe-back npm run test:spaces:blocks
 ```
 
 A suíte Jest confere os DTOs e as permissões do controller. Os dois testes

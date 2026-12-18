@@ -6,6 +6,7 @@ import {
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Space, SpaceState } from '../spaces/entities/space.entity';
 import { SpacesService } from '../spaces/spaces.service';
+import { SpaceBlocksService } from '../spaces/blocks/space-blocks.service';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { ReservationAttachment } from './entities/reservation-attachment.entity';
 import {
@@ -66,6 +67,7 @@ describe('ReservationsService', () => {
   };
   const attachments = { findOne: jest.fn(), find: jest.fn() };
   const spaces = { findOne: jest.fn() };
+  const blocks = { assertNotBlocked: jest.fn(), blockedSlotsOn: jest.fn() };
   const qb = {
     where: jest.fn(),
     andWhere: jest.fn(),
@@ -89,6 +91,8 @@ describe('ReservationsService', () => {
     });
     reservations.findOneBy.mockResolvedValue(record);
     spaces.findOne.mockResolvedValue(space);
+    blocks.assertNotBlocked.mockResolvedValue(undefined);
+    blocks.blockedSlotsOn.mockResolvedValue([]);
     manager.findOne.mockImplementation((entity: unknown) =>
       Promise.resolve(entity === Space ? lockedSpace : record),
     );
@@ -112,7 +116,44 @@ describe('ReservationsService', () => {
       attachments as unknown as Repository<ReservationAttachment>,
       spaces as unknown as SpacesService,
       source as unknown as DataSource,
+      blocks as unknown as SpaceBlocksService,
     );
+  });
+
+  describe('bloqueios do espaço', () => {
+    const blocked = new ConflictException(
+      'O espaço está bloqueado neste horário.',
+    );
+
+    it('recusa criar reserva em horário bloqueado, sem salvar nada', async () => {
+      blocks.assertNotBlocked.mockRejectedValue(blocked);
+      await expect(
+        service.create(validReservation(), validFiles()),
+      ).rejects.toBe(blocked);
+      expect(manager.save).not.toHaveBeenCalled();
+      expect(blocks.assertNotBlocked).toHaveBeenCalledWith(manager, {
+        spaceId: 1,
+        date: '2099-06-10',
+        startTime: '09:00',
+        endTime: '10:00',
+      });
+    });
+
+    it('recusa aprovar pendente que caiu num bloqueio', async () => {
+      blocks.assertNotBlocked.mockRejectedValue(blocked);
+      await expect(
+        service.review(10, { status: ReservationStatus.APPROVED }, 7),
+      ).rejects.toBe(blocked);
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('permite rejeitar pendente mesmo com bloqueio no horário', async () => {
+      blocks.assertNotBlocked.mockRejectedValue(blocked);
+      await expect(
+        service.review(10, { status: ReservationStatus.REJECTED }, 7),
+      ).resolves.toMatchObject({ status: 'rejected' });
+      expect(blocks.assertNotBlocked).not.toHaveBeenCalled();
+    });
   });
 
   it('salva pedido pendente e anexos na mesma transação sem expor dados pessoais', async () => {
@@ -283,6 +324,9 @@ describe('ReservationsService', () => {
   });
 
   it('agenda pública seleciona apenas horários aprovados', async () => {
+    blocks.blockedSlotsOn.mockResolvedValue([
+      { startTime: '14:00:00', endTime: '23:59:59' },
+    ]);
     reservations.find.mockResolvedValue([
       { startTime: '09:00:00', endTime: '10:00:00' },
     ]);
@@ -291,7 +335,9 @@ describe('ReservationsService', () => {
       date: '2099-06-10',
       active: true,
       occupied: [{ startTime: '09:00:00', endTime: '10:00:00' }],
+      blocked: [{ startTime: '14:00:00', endTime: '23:59:59' }],
     });
+    expect(blocks.blockedSlotsOn).toHaveBeenCalledWith(1, '2099-06-10');
     expect(reservations.find).toHaveBeenCalledWith(
       expect.objectContaining({
         select: { startTime: true, endTime: true },
