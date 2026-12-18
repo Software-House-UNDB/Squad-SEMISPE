@@ -62,18 +62,21 @@ export function useAdminSpacesViewModel(token: string, accountId: number, onSess
   }, [unauthorized, onSessionExpired]);
 
   const rawEditing = params.get('espaco');
-  const editing: AdminSpace | 'new' | null =
-    rawEditing === 'novo'
-      ? 'new'
-      : /^\d+$/.test(rawEditing ?? '')
-        ? (spaces.data?.find((space) => space.id === Number(rawEditing)) ?? null)
-        : null;
+  const showBlocks = params.get('bloqueios') === '1';
+  const selected = /^\d+$/.test(rawEditing ?? '')
+    ? (spaces.data?.find((space) => space.id === Number(rawEditing)) ?? null)
+    : null;
+  // ?espaco=<id>&bloqueios=1 abre os bloqueios; ?espaco=<id> sozinho, a edição.
+  const blocksFor: AdminSpace | null = showBlocks ? selected : null;
+  const editing: AdminSpace | 'new' | null = showBlocks ? null : rawEditing === 'novo' ? 'new' : selected;
 
-  const setEditing = (value: string | null) => {
+  const setEditing = (value: string | null, blocks = false) => {
     if (saving.current) return;
     const query = new URLSearchParams(params);
     if (value) query.set('espaco', value);
     else query.delete('espaco');
+    if (blocks) query.set('bloqueios', '1');
+    else query.delete('bloqueios');
     setParams(query);
   };
 
@@ -158,6 +161,9 @@ export function useAdminSpacesViewModel(token: string, accountId: number, onSess
     openNew: () => setEditing('novo'),
     openEdit: (id: number) => setEditing(String(id)),
     closeForm: () => setEditing(null),
+    blocksFor,
+    openBlocks: (id: number) => setEditing(String(id), true),
+    closeBlocks: () => setEditing(null),
     save,
     pendingAction,
     requestAction,

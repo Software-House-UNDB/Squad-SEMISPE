@@ -25,9 +25,11 @@ export function intervalAvailable(schedule: SpaceSchedule, start: string, end: s
   };
   const from = seconds(start),
     to = seconds(end);
+  // Reservas aprovadas e bloqueios da administração tornam o trecho indisponível.
+  const unavailable = [...schedule.occupied, ...(schedule.blocked ?? [])];
   return (
     schedule.active &&
     from < to &&
-    !schedule.occupied.some((slot) => from < seconds(slot.endTime) && to > seconds(slot.startTime))
+    !unavailable.some((slot) => from < seconds(slot.endTime) && to > seconds(slot.startTime))
   );
 }
