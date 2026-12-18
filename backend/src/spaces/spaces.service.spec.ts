@@ -129,3 +129,61 @@ describe('SpacesService: alteração de espaço reservado', () => {
     );
   });
 });
+
+describe('SpacesService.findAllForAdmin', () => {
+  const qb = {
+    select: jest.fn(),
+    addSelect: jest.fn(),
+    where: jest.fn(),
+    setParameters: jest.fn(),
+    groupBy: jest.fn(),
+    getRawMany: jest.fn(),
+  };
+  const manager = { createQueryBuilder: jest.fn() };
+  const repo = { find: jest.fn(), manager };
+  let service: SpacesService;
+  beforeEach(() => {
+    jest.resetAllMocks();
+    Object.values(qb).forEach((fn) => fn.mockReturnValue(qb));
+    manager.createQueryBuilder.mockReturnValue(qb);
+    service = new SpacesService(repo as unknown as Repository<Space>);
+  });
+
+  it('junta as contagens aos espaços e usa zero quando o espaço não tem reservas', async () => {
+    repo.find.mockResolvedValue([
+      Object.assign(new Space(), { id: 1, name: 'A' }),
+      Object.assign(new Space(), { id: 2, name: 'B' }),
+    ]);
+    // O MySQL devolve agregações como texto.
+    qb.getRawMany.mockResolvedValue([
+      { spaceId: 1, total: '3', upcomingPending: '1', upcomingApproved: '2' },
+    ]);
+
+    const result = await service.findAllForAdmin();
+
+    expect(repo.find).toHaveBeenCalledWith({ order: { name: 'ASC' } });
+    expect(result.map((space) => [space.id, space.reservations])).toEqual([
+      [1, { total: 3, upcomingPending: 1, upcomingApproved: 2 }],
+      [2, { total: 0, upcomingPending: 0, upcomingApproved: 0 }],
+    ]);
+  });
+
+  it('conta como futuras apenas reservas não encerradas no fuso de São Luís', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-11-12T12:30:00Z'));
+    try {
+      repo.find.mockResolvedValue([]);
+      qb.getRawMany.mockResolvedValue([]);
+      await service.findAllForAdmin();
+      expect(qb.setParameters).toHaveBeenCalledWith(
+        expect.objectContaining({
+          today: '2026-11-12',
+          time: '09:30:00',
+          pending: ReservationStatus.PENDING,
+          approved: ReservationStatus.APPROVED,
+        }),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

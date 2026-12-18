@@ -1,6 +1,8 @@
 import { Transform } from 'class-transformer';
 import { SpaceState } from '../entities/space.entity';
 import {
+  ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsEnum,
   IsInt,
@@ -16,6 +18,11 @@ import {
 
 function trimText({ value }: { value: unknown }): unknown {
   return typeof value === 'string' ? value.trim() : value;
+}
+
+// Localização em branco equivale a não informar (null), não a texto vazio.
+function trimOrNull({ value }: { value: unknown }): unknown {
+  return typeof value === 'string' ? value.trim() || null : value;
 }
 
 function trimList({ value }: { value: unknown }): unknown {
@@ -76,6 +83,30 @@ export class CreateSpaceDto {
     message: 'O nome de cada equipamento não pode ficar vazio.',
   })
   equipment?: string[];
+
+  @IsOptional()
+  @Transform(trimOrNull)
+  @IsString({ message: 'A localização deve ser um texto.' })
+  @MaxLength(150, {
+    message: 'A localização deve ter no máximo 150 caracteres.',
+  })
+  location?: string | null;
+
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @Transform(trimList)
+  @IsArray({ message: 'As comodidades devem ser uma lista.' })
+  @ArrayMaxSize(30, { message: 'Informe no máximo 30 comodidades.' })
+  @ArrayUnique({ message: 'As comodidades não podem se repetir.' })
+  @IsString({ each: true, message: 'Cada comodidade deve ser um texto.' })
+  @IsNotEmpty({
+    each: true,
+    message: 'O nome de cada comodidade não pode ficar vazio.',
+  })
+  @MaxLength(100, {
+    each: true,
+    message: 'Cada comodidade deve ter no máximo 100 caracteres.',
+  })
+  amenities?: string[];
 
   @ValidateIf((_, value: unknown) => value !== undefined)
   @IsEnum(SpaceState, {

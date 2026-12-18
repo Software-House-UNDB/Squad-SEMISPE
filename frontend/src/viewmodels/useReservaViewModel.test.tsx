@@ -19,6 +19,8 @@ const space: Space = {
   description: null,
   equipment: ['Projetor'],
   photoUrls: [],
+  location: null,
+  amenities: [],
   state: 'active',
 };
 const account: UserAccount = {

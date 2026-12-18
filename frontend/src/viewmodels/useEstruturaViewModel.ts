@@ -1,7 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { MAIN_NAV_ITEMS, type NavItem } from '../models/navigation.model';
-import { type Space, type SpaceAmenity } from '../models/space.model';
+import {
+  DEFAULT_SPACE_AMENITIES,
+  filterSpacesByAmenities,
+  type DefaultAmenityId,
+  type Space,
+  type SpaceAmenity,
+} from '../models/space.model';
 import {
   type EstruturaMenuItem,
   type OpeningHours,
@@ -12,13 +18,6 @@ import { useSiteNavigation } from './useSiteNavigation';
 import { useQuery } from '@tanstack/react-query';
 import { fetchSpaces, spacesQueryKey } from '../services/spaces.service';
 
-export const SPACE_AMENITIES: readonly SpaceAmenity[] = [
-  { id: 'ar-condicionado', label: 'Ar-condicionado' },
-  { id: 'wifi', label: 'Wi-Fi gratuito' },
-  { id: 'lousa', label: 'Lousa interativa' },
-  { id: 'som', label: 'Caixa de som' },
-  { id: 'microfones', label: 'Microfones sem fio' },
-];
 
 export const ESTRUTURA_MENU: readonly EstruturaMenuItem[] = [
   { id: 'espacos', label: 'Nossos espaços', to: '/estrutura', isReady: true },
@@ -73,6 +72,12 @@ export interface EstruturaViewModel {
   spacesError: boolean;
   retrySpaces: () => void;
   amenities: readonly SpaceAmenity[];
+  /** Filtro de "Nossos espaços": comodidades padrão que o espaço precisa ter */
+  selectedAmenities: readonly DefaultAmenityId[];
+  toggleAmenity: (id: DefaultAmenityId) => void;
+  clearAmenities: () => void;
+  /** Espaços disponíveis que atendem ao filtro de comodidades */
+  filteredSpaces: readonly Space[];
   openingHours: readonly OpeningHours[];
   address: ParqueAddress;
   instagram: SocialLink;
@@ -98,6 +103,15 @@ export function useEstruturaViewModel(): EstruturaViewModel {
 
   const catalog = useQuery({ queryKey: spacesQueryKey, queryFn: ({ signal }) => fetchSpaces(signal) });
   const reservaHref = useCallback((spaceId: number) => `/estrutura/reserva?espaco=${spaceId}`, []);
+  const [selectedAmenities, setSelectedAmenities] = useState<DefaultAmenityId[]>([]);
+  const toggleAmenity = useCallback(
+    (id: DefaultAmenityId) =>
+      setSelectedAmenities((current) =>
+        current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+      ),
+    []
+  );
+  const spaces = (catalog.data ?? []).filter((space) => space.state === 'active');
 
   return {
     navItems: MAIN_NAV_ITEMS,
@@ -106,11 +120,15 @@ export function useEstruturaViewModel(): EstruturaViewModel {
     toggleMobileMenu,
     onNavigateToSection,
     menu: ESTRUTURA_MENU,
-    spaces: (catalog.data ?? []).filter((space) => space.state === 'active'),
+    spaces,
     spacesLoading: catalog.isPending,
     spacesError: catalog.isError,
     retrySpaces: () => void catalog.refetch(),
-    amenities: SPACE_AMENITIES,
+    amenities: DEFAULT_SPACE_AMENITIES,
+    selectedAmenities,
+    toggleAmenity,
+    clearAmenities: () => setSelectedAmenities([]),
+    filteredSpaces: filterSpacesByAmenities(spaces, selectedAmenities),
     openingHours: OPENING_HOURS,
     address: PARQUE_ADDRESS,
     instagram: SEMISPE_INSTAGRAM,
