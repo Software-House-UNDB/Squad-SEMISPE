@@ -87,7 +87,8 @@ describe('gestão administrativa de espaços', () => {
     expect(updateSpace).toHaveBeenCalledWith(6, { state: 'inactive' }, 'admin-token');
     expect(hook.result.current.pendingAction).toBeNull();
     expect(hook.result.current.notice?.kind).toBe('success');
-    expect(fetchAdminSpaces).toHaveBeenCalledTimes(2);
+    // Carga inicial, recarga ao abrir a confirmação e recarga após salvar.
+    expect(fetchAdminSpaces).toHaveBeenCalledTimes(3);
   });
 
   it('ativa enviando state active', async () => {
@@ -123,7 +124,7 @@ describe('gestão administrativa de espaços', () => {
       message: 'O espaço possui reservas e não pode ser excluído. Desative-o para impedir novas solicitações.',
     });
     expect(hook.result.current.pendingAction).toBeNull();
-    expect(fetchAdminSpaces).toHaveBeenCalledTimes(2);
+    expect(fetchAdminSpaces).toHaveBeenCalledTimes(3);
   });
 
   it('encerra a sessão quando uma alteração recebe 401', async () => {
@@ -158,7 +159,12 @@ describe('gestão administrativa de espaços', () => {
     await act(async () => {
       await hook.result.current.save(input);
     });
-    expect(updateSpace).toHaveBeenCalledWith(3, input, 'admin-token');
+    // Só os campos que diferem do espaço salvo.
+    expect(updateSpace).toHaveBeenCalledWith(
+      3,
+      { name: 'Copa', location: null, capacity: 4, amenities: [] },
+      'admin-token'
+    );
   });
 
   it('mantém o formulário aberto quando o cadastro falha', async () => {
@@ -171,5 +177,49 @@ describe('gestão administrativa de espaços', () => {
     expect(saved).toBe(false);
     expect(hook.result.current.editing).toBe('new');
     expect(hook.result.current.notice).toEqual({ kind: 'error', message: 'O nome é obrigatório.' });
+  });
+
+  it('recarrega as contagens ao abrir a confirmação, para o aviso não ficar desatualizado', async () => {
+    const hook = await loaded();
+    const fresh = { ...reserved, reservations: { total: 7, upcomingPending: 3, upcomingApproved: 4 } };
+    vi.mocked(fetchAdminSpaces).mockResolvedValue([free, fresh]);
+    act(() => hook.result.current.requestAction('deactivate', reserved));
+    await waitFor(() => expect(hook.result.current.pendingAction?.space.reservations.upcomingApproved).toBe(4));
+    expect(fetchAdminSpaces).toHaveBeenCalledTimes(2);
+  });
+
+  it('na edição envia só os campos alterados', async () => {
+    const hook = await loaded('/admin/espacos?espaco=3');
+    await act(async () => {
+      await hook.result.current.save({
+        name: 'Sala Renomeada',
+        description: free.description,
+        location: free.location,
+        capacity: free.capacity,
+        photoUrls: [...free.photoUrls],
+        equipment: [...free.equipment],
+        amenities: [...free.amenities],
+      });
+    });
+    expect(updateSpace).toHaveBeenCalledWith(3, { name: 'Sala Renomeada' }, 'admin-token');
+  });
+
+  it('não chama a API quando nada mudou na edição', async () => {
+    const hook = await loaded('/admin/espacos?espaco=3');
+    let saved = false;
+    await act(async () => {
+      saved = await hook.result.current.save({
+        name: free.name,
+        description: free.description,
+        location: free.location,
+        capacity: free.capacity,
+        photoUrls: [],
+        equipment: [],
+        amenities: ['Ar-condicionado'],
+      });
+    });
+    expect(saved).toBe(true);
+    expect(updateSpace).not.toHaveBeenCalled();
+    expect(hook.result.current.editing).toBeNull();
   });
 });

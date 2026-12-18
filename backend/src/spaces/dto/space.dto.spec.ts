@@ -211,6 +211,13 @@ describe('Space DTOs (ValidationPipe)', () => {
       ).toEqual({ ...requiredFields, location: null, amenities: [] });
     });
 
+    it('trata location em branco como ausência de localização', async () => {
+      expect(
+        (await create({ ...requiredFields, location: '   ' })).location,
+      ).toBeNull();
+      expect(await update({ location: '' })).toEqual({ location: null });
+    });
+
     it('rejeita location com mais de 150 caracteres', async () => {
       expect(await messagesOf({ location: 'a'.repeat(151) })).toContain(
         'A localização deve ter no máximo 150 caracteres.',

@@ -105,7 +105,9 @@ export function AdminSpaces({
               Espaços cadastrados
             </h2>
             <span className="text-xs text-semispe-blue-dark/60">
-              {vm.spaces.isFetching ? 'Atualizando…' : `${vm.spaces.data?.length ?? 0} espaços`}
+              {vm.spaces.isFetching
+                ? 'Atualizando…'
+                : `${vm.spaces.data?.length ?? 0} ${vm.spaces.data?.length === 1 ? 'espaço' : 'espaços'}`}
             </span>
           </div>
           {vm.spaces.isPending ? (
@@ -142,7 +144,7 @@ export function AdminSpaces({
                       </div>
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-semispe-blue-dark/65">
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        {space.location ?? 'Localização não informada'}
+                        {space.location || 'Localização não informada'}
                       </p>
                     </div>
                     <p className="flex items-center gap-1.5 text-sm">

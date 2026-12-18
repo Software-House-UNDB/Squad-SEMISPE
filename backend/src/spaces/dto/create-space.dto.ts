@@ -20,6 +20,11 @@ function trimText({ value }: { value: unknown }): unknown {
   return typeof value === 'string' ? value.trim() : value;
 }
 
+// Localização em branco equivale a não informar (null), não a texto vazio.
+function trimOrNull({ value }: { value: unknown }): unknown {
+  return typeof value === 'string' ? value.trim() || null : value;
+}
+
 function trimList({ value }: { value: unknown }): unknown {
   return Array.isArray(value)
     ? value.map((item: unknown) =>
@@ -80,7 +85,7 @@ export class CreateSpaceDto {
   equipment?: string[];
 
   @IsOptional()
-  @Transform(trimText)
+  @Transform(trimOrNull)
   @IsString({ message: 'A localização deve ser um texto.' })
   @MaxLength(150, {
     message: 'A localização deve ter no máximo 150 caracteres.',

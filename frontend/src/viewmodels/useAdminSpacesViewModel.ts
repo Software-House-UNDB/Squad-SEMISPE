@@ -19,6 +19,21 @@ export function spacesAdminError(error: unknown): string {
   return 'Não foi possível concluir a operação. Confira a conexão e tente novamente.';
 }
 
+/** Campos do formulário que mudaram em relação ao espaço salvo */
+function changedFields(space: AdminSpace, input: SpaceInput): Partial<SpaceInput> {
+  const changes: Partial<SpaceInput> = {};
+  for (const field of Object.keys(input) as (keyof SpaceInput)[]) {
+    const before = space[field];
+    const after = input[field];
+    const same =
+      Array.isArray(before) && Array.isArray(after)
+        ? before.length === after.length && before.every((item, index) => item === after[index])
+        : before === after;
+    if (!same) Object.assign(changes, { [field]: after });
+  }
+  return changes;
+}
+
 const SUCCESS: Record<SpaceAction, (name: string) => string> = {
   activate: (name) => `${name} foi ativado e voltou a receber solicitações.`,
   deactivate: (name) => `${name} foi desativado e não recebe novas solicitações.`,
@@ -28,7 +43,7 @@ const SUCCESS: Record<SpaceAction, (name: string) => string> = {
 export function useAdminSpacesViewModel(token: string, accountId: number, onSessionExpired: () => void) {
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const [pendingAction, setPendingAction] = useState<{ action: SpaceAction; space: AdminSpace } | null>(null);
+  const [requested, setRequested] = useState<{ action: SpaceAction; space: AdminSpace } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const saving = useRef(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
@@ -92,11 +107,23 @@ export function useAdminSpacesViewModel(token: string, accountId: number, onSess
     }
   };
 
+  // A confirmação usa as contagens mais recentes; o retrato do clique só vale até a lista recarregar.
+  const pendingAction = requested && {
+    action: requested.action,
+    space: spaces.data?.find((space) => space.id === requested.space.id) ?? requested.space,
+  };
+
   const save = async (input: SpaceInput): Promise<boolean> => {
     if (saving.current || !editing) return false;
     const target = editing;
+    // Só envia o que mudou: renomear não deve disparar a checagem de reservas do back-end.
+    const changes = target === 'new' ? input : changedFields(target, input);
+    if (target !== 'new' && Object.keys(changes).length === 0) {
+      setEditing(null);
+      return true;
+    }
     const saved = await run(
-      () => (target === 'new' ? createSpace(input, token) : updateSpace(target.id, input, token)),
+      () => (target === 'new' ? createSpace(input, token) : updateSpace(target.id, changes, token)),
       target === 'new' ? `${input.name} foi cadastrado.` : `${input.name} foi atualizado.`
     );
     if (saved) setEditing(null);
@@ -108,7 +135,8 @@ export function useAdminSpacesViewModel(token: string, accountId: number, onSess
     // O botão já fica desabilitado; esta guarda evita abrir o modal por outro caminho.
     if (action === 'delete' && !canDelete(space)) return;
     setNotice(null);
-    setPendingAction({ action, space });
+    setRequested({ action, space });
+    void spaces.refetch();
   };
 
   const confirmAction = async () => {
@@ -121,7 +149,7 @@ export function useAdminSpacesViewModel(token: string, accountId: number, onSess
           : updateSpace(space.id, { state: action === 'activate' ? 'active' : 'inactive' }, token),
       SUCCESS[action](space.name)
     );
-    setPendingAction(null);
+    setRequested(null);
   };
 
   return {
@@ -134,7 +162,7 @@ export function useAdminSpacesViewModel(token: string, accountId: number, onSess
     pendingAction,
     requestAction,
     cancelAction: () => {
-      if (!saving.current) setPendingAction(null);
+      if (!saving.current) setRequested(null);
     },
     confirmAction,
     isSaving,

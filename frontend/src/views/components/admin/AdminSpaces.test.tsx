@@ -88,4 +88,16 @@ describe('AdminSpaces', () => {
     expect(await screen.findByRole('button', { name: 'Excluir Sala de Reunião 1' })).toBeTruthy();
     expect(fetchAdminSpaces).toHaveBeenCalled();
   });
+
+  it('usa o singular no contador quando há um espaço', async () => {
+    vi.mocked(fetchAdminSpaces).mockResolvedValue([base]);
+    show();
+    expect(await screen.findByText('1 espaço')).toBeTruthy();
+  });
+
+  it('mostra o texto padrão quando a localização está vazia', async () => {
+    vi.mocked(fetchAdminSpaces).mockResolvedValue([{ ...base, location: '' }]);
+    show();
+    expect(await screen.findByText('Localização não informada')).toBeTruthy();
+  });
 });
