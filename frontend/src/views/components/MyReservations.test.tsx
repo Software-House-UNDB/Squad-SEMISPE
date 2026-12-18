@@ -27,6 +27,8 @@ const reservation: MyReservation = {
     description: null,
     photoUrls: [],
     equipment: [],
+    location: null,
+    amenities: [],
     state: 'active',
   },
   requester: {

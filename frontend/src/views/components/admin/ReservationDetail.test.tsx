@@ -6,7 +6,7 @@ import { ReservationDetail } from './ReservationDetail';
 afterEach(cleanup);
 const reservation: AdminReservationDetail = {
   id: 71, userId: 21, status: 'approved', spaceId: 47,
-  space: { id: 47, name: 'Sala de Reunião', capacity: 8, description: null, equipment: [], photoUrls: [], state: 'active' },
+  space: { id: 47, name: 'Sala de Reunião', capacity: 8, description: null, equipment: [], photoUrls: [], location: null, amenities: [], state: 'active' },
   date: '2099-06-10', startTime: '09:00', endTime: '10:00', participants: 5,
   eventType: 'Reunião', subject: 'Planejamento', equipment: [], needsItSupport: false, consent: true,
   requester: { name: 'Maria Silva', email: 'maria@example.test', phone: '98999999999', type: 'pessoa-fisica', document: '52998224725', institution: null },

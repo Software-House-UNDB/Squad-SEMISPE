@@ -29,6 +29,8 @@ const space = {
   description: null,
   equipment: [],
   photoUrls: [],
+  location: null,
+  amenities: [],
   state: 'active' as const,
 };
 const record: AdminReservationDetail = {
