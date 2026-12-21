@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T16:30:55.364Z",
+  "generatedAt": "2026-12-21T03:03:34.780Z",
   "stations": [
     {
       "id": 37592,
@@ -7,44 +7,44 @@
       "latitude": -2.495482,
       "longitude": -44.209751,
       "online": true,
-      "lastDataReceivedAt": "2026-12-20T16:29:20.000Z",
+      "lastDataReceivedAt": "2026-12-21T03:01:35.000Z",
       "aqi": 24,
       "parameters": [
         {
           "key": "pc10",
           "name": "PC10",
           "unit": "/m3",
-          "value": 57.19
+          "value": 72.46
         },
         {
           "key": "pc0.5",
           "name": "PC0.5",
           "unit": "/m3",
-          "value": 46.44
+          "value": 60.21
         },
         {
           "key": "pc1.0",
           "name": "PC1.0",
           "unit": "/m3",
-          "value": 55.38
+          "value": 70.78
         },
         {
           "key": "pc2.5",
           "name": "PC2.5",
           "unit": "/m3",
-          "value": 56.87
+          "value": 72.16
         },
         {
           "key": "pc4.0",
           "name": "PC4.0",
           "unit": "/m3",
-          "value": 57.25
+          "value": 72.4
         },
         {
           "key": "pc5.0",
           "name": "PC5.0",
           "unit": "/m3",
-          "value": 57.25
+          "value": 72.4
         },
         {
           "key": "no2_we",
@@ -80,31 +80,31 @@
           "key": "temp",
           "name": "Temperature",
           "unit": "DegC",
-          "value": 29.28
+          "value": 26.48
         },
         {
           "key": "humid",
           "name": "Humidity",
           "unit": "%",
-          "value": 70.29
+          "value": 78.13
         },
         {
           "key": "pm2.5",
           "name": "PM2.5",
           "unit": "μg/m3",
-          "value": 8.93
+          "value": 10.83
         },
         {
           "key": "pm10",
           "name": "PM10",
           "unit": "μg/m3",
-          "value": 18.76
+          "value": 22.75
         },
         {
           "key": "co2",
           "name": "CO2",
           "unit": "ppm",
-          "value": 432.88
+          "value": 442.67
         },
         {
           "key": "tvoc",
@@ -116,7 +116,7 @@
           "key": "pm1",
           "name": "PM1.0",
           "unit": "μg/m3",
-          "value": 7.13
+          "value": 9.08
         }
       ]
     },
@@ -126,44 +126,44 @@
       "latitude": -2.637596,
       "longitude": -44.26797,
       "online": true,
-      "lastDataReceivedAt": "2026-12-20T16:29:01.000Z",
+      "lastDataReceivedAt": "2026-12-21T03:01:16.000Z",
       "aqi": 24,
       "parameters": [
         {
           "key": "pc10",
           "name": "PC10",
           "unit": "/m3",
-          "value": 45.53
+          "value": 67.32
         },
         {
           "key": "pc0.5",
           "name": "PC0.5",
           "unit": "/m3",
-          "value": 36.31
+          "value": 54.65
         },
         {
           "key": "pc1.0",
           "name": "PC1.0",
           "unit": "/m3",
-          "value": 43.78
+          "value": 65.16
         },
         {
           "key": "pc2.5",
           "name": "PC2.5",
           "unit": "/m3",
-          "value": 45.2
+          "value": 66.91
         },
         {
           "key": "pc4.0",
           "name": "PC4.0",
           "unit": "/m3",
-          "value": 45.46
+          "value": 67.24
         },
         {
           "key": "pc5.0",
           "name": "PC5.0",
           "unit": "/m3",
-          "value": 45.46
+          "value": 67.24
         },
         {
           "key": "no2_we",
@@ -193,31 +193,31 @@
           "key": "temp",
           "name": "Temperature",
           "unit": "DegC",
-          "value": 30.77
+          "value": 26.91
         },
         {
           "key": "humid",
           "name": "Humidity",
           "unit": "%",
-          "value": 77.37
+          "value": 95.04
         },
         {
           "key": "pm2.5",
           "name": "PM2.5",
           "unit": "μg/m3",
-          "value": 7.42
+          "value": 10.63
         },
         {
           "key": "pm10",
           "name": "PM10",
           "unit": "μg/m3",
-          "value": 15.58
+          "value": 22.31
         },
         {
           "key": "co2",
           "name": "CO2",
           "unit": "ppm",
-          "value": 430
+          "value": 439.43
         },
         {
           "key": "tvoc",
@@ -229,7 +229,7 @@
           "key": "pm1",
           "name": "PM1.0",
           "unit": "μg/m3",
-          "value": 5.71
+          "value": 8.45
         },
         {
           "key": "data_availability",
@@ -245,32 +245,32 @@
       "latitude": -2.541173,
       "longitude": -44.256553,
       "online": true,
-      "lastDataReceivedAt": "2026-12-20T16:29:17.000Z",
+      "lastDataReceivedAt": "2026-12-21T03:02:17.000Z",
       "aqi": 21,
       "parameters": [
         {
           "key": "pc10",
           "name": "PC10",
           "unit": "/m3",
-          "value": 55.52
+          "value": 58.04
         },
         {
           "key": "pc0.5",
           "name": "PC0.5",
           "unit": "/m3",
-          "value": null
+          "value": 47.35
         },
         {
           "key": "pc1.0",
           "name": "PC1.0",
           "unit": "/m3",
-          "value": 54.39
+          "value": 56.29
         },
         {
           "key": "pc2.5",
           "name": "PC2.5",
           "unit": "/m3",
-          "value": 55.32
+          "value": 57.73
         },
         {
           "key": "pc4.0",
@@ -330,19 +330,19 @@
           "key": "pm2.5",
           "name": "PM2.5",
           "unit": "μg/m3",
-          "value": 8.1
+          "value": 8.91
         },
         {
           "key": "pm10",
           "name": "PM10",
           "unit": "μg/m3",
-          "value": 17.01
+          "value": 18.71
         },
         {
           "key": "co2",
           "name": "CO2",
           "unit": "ppm",
-          "value": 657.08
+          "value": 644.44
         },
         {
           "key": "tvoc",
@@ -354,7 +354,7 @@
           "key": "pm1",
           "name": "PM1.0",
           "unit": "μg/m3",
-          "value": 6.95
+          "value": 7.26
         }
       ]
     },
@@ -364,44 +364,44 @@
       "latitude": -2.56507,
       "longitude": -44.333189,
       "online": true,
-      "lastDataReceivedAt": "2026-12-20T16:28:14.000Z",
-      "aqi": 37,
+      "lastDataReceivedAt": "2026-12-21T03:01:59.000Z",
+      "aqi": 40,
       "parameters": [
         {
           "key": "pc10",
           "name": "PC10",
           "unit": "/m3",
-          "value": 86.12
+          "value": 69.92
         },
         {
           "key": "pc0.5",
           "name": "PC0.5",
           "unit": "/m3",
-          "value": 74.89
+          "value": 57.88
         },
         {
           "key": "pc1.0",
           "name": "PC1.0",
           "unit": "/m3",
-          "value": 85.64
+          "value": 68.2
         },
         {
           "key": "pc2.5",
           "name": "PC2.5",
           "unit": "/m3",
-          "value": 86.04
+          "value": 69.61
         },
         {
           "key": "pc4.0",
           "name": "PC4.0",
           "unit": "/m3",
-          "value": 86.04
+          "value": 69.86
         },
         {
           "key": "pc5.0",
           "name": "PC5.0",
           "unit": "/m3",
-          "value": 86.04
+          "value": 69.86
         },
         {
           "key": "no2_we",
@@ -431,43 +431,43 @@
           "key": "temp",
           "name": "Temperature",
           "unit": "DegC",
-          "value": 31.54
+          "value": 26.57
         },
         {
           "key": "humid",
           "name": "Humidity",
           "unit": "%",
-          "value": 78.08
+          "value": 96.28
         },
         {
           "key": "pm2.5",
           "name": "PM2.5",
           "unit": "μg/m3",
-          "value": 11.61
+          "value": 10.54
         },
         {
           "key": "pm10",
           "name": "PM10",
           "unit": "μg/m3",
-          "value": 24.39
+          "value": 22.13
         },
         {
           "key": "co2",
           "name": "CO2",
           "unit": "ppm",
-          "value": 435.85
+          "value": 442.7
         },
         {
           "key": "tvoc",
           "name": "TVOC",
           "unit": "ppm",
-          "value": 1.97
+          "value": 0.94
         },
         {
           "key": "pm1",
           "name": "PM1.0",
           "unit": "μg/m3",
-          "value": 10.79
+          "value": 8.76
         },
         {
           "key": "data_availability",
@@ -483,116 +483,116 @@
       "latitude": -2.574215,
       "longitude": -44.209112,
       "online": true,
-      "lastDataReceivedAt": "2026-12-20T16:28:46.000Z",
+      "lastDataReceivedAt": "2026-12-21T03:01:46.000Z",
       "aqi": 32,
       "parameters": [
         {
           "key": "temp",
           "name": "Temperature",
           "unit": "DegC",
-          "value": 30.59
+          "value": 26.78
         },
         {
           "key": "humid",
           "name": "Humidity",
           "unit": "%",
-          "value": 66.2
+          "value": 78.32
         },
         {
           "key": "pm2.5",
           "name": "PM2.5",
           "unit": "μg/m3",
-          "value": 7.8
+          "value": 8.51
         },
         {
           "key": "pm10",
           "name": "PM10",
           "unit": "μg/m3",
-          "value": 16.38
+          "value": 17.87
         },
         {
           "key": "no2",
           "name": "NO2",
           "unit": "ppb",
-          "value": 1.08
+          "value": 0.22
         },
         {
           "key": "o3",
           "name": "O3",
           "unit": "ppb",
-          "value": 43.77
+          "value": 43.72
         },
         {
           "key": "co2",
           "name": "CO2",
           "unit": "ppm",
-          "value": 501
+          "value": 509.91
         },
         {
           "key": "tvoc",
           "name": "TVOC",
           "unit": "ppm",
-          "value": 0.11
+          "value": 0.09
         },
         {
           "key": "pm1",
           "name": "PM1.0",
           "unit": "μg/m3",
-          "value": 6.91
+          "value": 7.31
         },
         {
           "key": "pc10",
           "name": "PC10",
           "unit": "/m3",
-          "value": 55.04
+          "value": 58.43
         },
         {
           "key": "pc0.5",
           "name": "PC0.5",
           "unit": "/m3",
-          "value": 46.89
+          "value": 48.96
         },
         {
           "key": "pc1.0",
           "name": "PC1.0",
           "unit": "/m3",
-          "value": 54.25
+          "value": 57.21
         },
         {
           "key": "pc2.5",
           "name": "PC2.5",
           "unit": "/m3",
-          "value": 54.9
+          "value": 58.21
         },
         {
           "key": "pc4.0",
           "name": "PC4.0",
           "unit": "/m3",
-          "value": 55.01
+          "value": 58.38
         },
         {
           "key": "pc5.0",
           "name": "PC5.0",
           "unit": "/m3",
-          "value": 55.01
+          "value": 58.38
         },
         {
           "key": "no2_we",
           "name": "NO2 WE voltage",
           "unit": "",
-          "value": 307.44
+          "value": 306.42
         },
         {
           "key": "no2_ae",
           "name": "NO2 AE voltage",
           "unit": "",
-          "value": 294.12
+          "value": 295.14
         },
         {
           "key": "o3_we",
           "name": "O3 WE voltage",
           "unit": "",
-          "value": 415.04
+          "value": 412.99
         },
         {
           "key": "o3_ae",
@@ -614,50 +614,50 @@
       "latitude": -2.531559,
       "longitude": -44.306566,
       "online": true,
-      "lastDataReceivedAt": "2026-12-20T16:29:13.000Z",
-      "aqi": 29,
+      "lastDataReceivedAt": "2026-12-21T03:01:28.000Z",
+      "aqi": 30,
       "parameters": [
         {
           "key": "temp",
           "name": "Temperature",
           "unit": "DegC",
-          "value": 30.41
+          "value": 27.16
         },
         {
           "key": "humid",
           "name": "Humidity",
           "unit": "%",
-          "value": 70.75
+          "value": 77.68
         },
         {
           "key": "pm2.5",
           "name": "PM2.5",
           "unit": "μg/m3",
-          "value": 7.64
+          "value": 10.27
         },
         {
           "key": "pm10",
           "name": "PM10",
           "unit": "μg/m3",
-          "value": 15.9
+          "value": 21.57
         },
         {
           "key": "no2",
           "name": "NO2",
           "unit": "ppb",
-          "value": 0
+          "value": 0.22
         },
         {
           "key": "o3",
           "name": "O3",
           "unit": "ppb",
-          "value": 39.68
+          "value": 39.21
         },
         {
           "key": "co2",
           "name": "CO2",
           "unit": "ppm",
-          "value": 510
+          "value": 485.46
         },
         {
           "key": "tvoc",
@@ -669,43 +669,43 @@
           "key": "pm1",
           "name": "PM1.0",
           "unit": "μg/m3",
-          "value": 5.67
+          "value": 8.17
         },
         {
           "key": "pc10",
           "name": "PC10",
           "unit": "/m3",
-          "value": 45.22
+          "value": 65.26
         },
         {
           "key": "pc0.5",
           "name": "PC0.5",
           "unit": "/m3",
-          "value": 35.4
+          "value": 52.74
         },
         {
           "key": "pc1.0",
           "name": "PC1.0",
           "unit": "/m3",
-          "value": 43.18
+          "value": 63.08
         },
         {
           "key": "pc2.5",
           "name": "PC2.5",
           "unit": "/m3",
-          "value": 44.86
+          "value": 64.88
         },
         {
           "key": "pc4.0",
           "name": "PC4.0",
           "unit": "/m3",
-          "value": 45.16
+          "value": 65.19
         },
         {
           "key": "pc5.0",
           "name": "PC5.0",
           "unit": "/m3",
-          "value": 45.16
+          "value": 65.19
         },
         {
           "key": "no2_we",
@@ -723,7 +723,7 @@
           "key": "o3_we",
           "name": "O3 WE voltage",
           "unit": "",
-          "value": 433.49
+          "value": 434.52
         },
         {
           "key": "o3_ae",
