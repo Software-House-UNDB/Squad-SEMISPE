@@ -1,5 +1,4 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
-import { Role } from '../../users/entities/user.entity';
 import type { AuthenticatedUser } from '../strategies/jwt.strategy';
 
 @Injectable()
@@ -9,10 +8,8 @@ export class UserAccessGuard implements CanActivate {
       user?: AuthenticatedUser;
       params: { id?: string };
     }>();
-    return (
-      !!request.user &&
-      (request.user.role === Role.ADMIN ||
-        String(request.user.userId) === request.params.id)
-    );
+    // Só o dono da conta. Administradores gerenciam outras contas pelas rotas
+    // de perfil e situação, que validam as regras e registram o histórico.
+    return !!request.user && String(request.user.userId) === request.params.id;
   }
 }

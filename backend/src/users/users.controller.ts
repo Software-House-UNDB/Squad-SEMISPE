@@ -10,6 +10,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
   UseInterceptors,
@@ -24,11 +25,18 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { UsersService } from './users.service';
+import { UserAccessService } from './access/user-access.service';
+import { ListUsersQueryDto } from './access/dto/list-users-query.dto';
+import { ChangeRoleDto } from './access/dto/change-role.dto';
+import { ChangeStatusDto } from './access/dto/change-status.dto';
 
 @UseInterceptors(ClassSerializerInterceptor)
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly access: UserAccessService,
+  ) {}
 
   @Post()
   create(@Body() dto: RegisterUserDto) {
@@ -36,10 +44,11 @@ export class UsersController {
   }
 
   @Get()
+  @Header('Cache-Control', 'no-store')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
-  findAll() {
-    return this.usersService.findAll();
+  findAll(@Query() query: ListUsersQueryDto) {
+    return this.access.list(query);
   }
 
   @Get('me')
@@ -59,6 +68,38 @@ export class UsersController {
     return this.usersService.update(request.user.userId, dto);
   }
 
+  @Get(':id/access')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  accessDetails(@Param('id', ParseIntPipe) id: number) {
+    return this.access.details(id);
+  }
+
+  @Patch(':id/role')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  changeRole(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ChangeRoleDto,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    return this.access.changeRole(request.user.userId, id, dto.role);
+  }
+
+  @Patch(':id/status')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  changeStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ChangeStatusDto,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    return this.access.changeStatus(request.user.userId, id, dto.active);
+  }
+
   @Get(':id')
   @Header('Cache-Control', 'no-store')
   @UseGuards(JwtAuthGuard, UserAccessGuard)
@@ -69,15 +110,9 @@ export class UsersController {
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   @UseGuards(JwtAuthGuard, UserAccessGuard)
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateUserDto,
-    @Req() request: { user: AuthenticatedUser },
-  ) {
-    if (
-      (request.user.role !== Role.ADMIN || request.user.userId === id) &&
-      (dto.name !== undefined || dto.cpf !== undefined)
-    ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {
+    // A rota só aceita o dono da conta (UserAccessGuard).
+    if (dto.name !== undefined || dto.cpf !== undefined) {
       throw new BadRequestException(
         'Nome e CPF não podem ser alterados pela própria conta.',
       );

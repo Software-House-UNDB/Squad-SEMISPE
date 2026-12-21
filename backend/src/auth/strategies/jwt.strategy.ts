@@ -8,6 +8,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Role, User } from '../../users/entities/user.entity';
 import { UsersService } from '../../users/users.service';
+import { DEACTIVATED_MESSAGE } from '../auth.messages';
 
 export interface JwtPayload {
   tokenVersion: number;
@@ -53,6 +54,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         throw new UnauthorizedException('Conta não encontrada');
       }
       throw error;
+    }
+    if (user.deactivatedAt) {
+      throw new UnauthorizedException(DEACTIVATED_MESSAGE);
     }
     if (payload.tokenVersion !== user.tokenVersion) {
       throw new UnauthorizedException('Sessão expirada. Faça login novamente.');

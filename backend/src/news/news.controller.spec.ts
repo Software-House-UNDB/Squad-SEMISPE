@@ -9,6 +9,7 @@ import { Role, User } from '../users/entities/user.entity';
 import { News, NewsCategory } from './entities/news.entity';
 import { NewsModule } from './news.module';
 import { NewsService } from './news.service';
+import { UserAccessEvent } from '../users/access/user-access-event.entity';
 
 describe('NewsController (HTTP)', () => {
   let app: INestApplication<Server>;
@@ -56,6 +57,8 @@ describe('NewsController (HTTP)', () => {
       ],
     })
       .overrideProvider(getRepositoryToken(News))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({

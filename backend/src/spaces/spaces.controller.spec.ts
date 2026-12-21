@@ -16,6 +16,7 @@ import { Space, SpaceState } from './entities/space.entity';
 import { SpaceBlock } from './blocks/space-block.entity';
 import { SpacesModule } from './spaces.module';
 import { SpacesService } from './spaces.service';
+import { UserAccessEvent } from '../users/access/user-access-event.entity';
 
 interface MutationRequest {
   method: 'post' | 'patch' | 'delete';
@@ -102,6 +103,8 @@ describe('SpacesController (HTTP, validação e permissões)', () => {
       .overrideProvider(getRepositoryToken(Space))
       .useValue({})
       .overrideProvider(getRepositoryToken(SpaceBlock))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({

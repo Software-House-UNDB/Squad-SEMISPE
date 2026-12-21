@@ -25,6 +25,7 @@ describe('AuthService', () => {
     phone: null,
     password: await bcrypt.hash(plainPassword, 10),
     role: Role.USER,
+    deactivatedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -99,6 +100,27 @@ describe('AuthService', () => {
       authService.login({ email: user.email, password: 'wrong-password' }),
     ).rejects.toMatchObject(new UnauthorizedException('Credenciais inválidas'));
     expect(jwtService.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('recusa conta desativada com senha correta, com mensagem própria', async () => {
+    const user = { ...(await buildUser()), deactivatedAt: new Date() };
+    usersService.findByEmail.mockResolvedValue(user);
+    await expect(
+      authService.login({ email: user.email, password: plainPassword }),
+    ).rejects.toMatchObject(
+      new UnauthorizedException(
+        'Conta desativada. Procure a administração do Parque.',
+      ),
+    );
+    expect(jwtService.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('não revela que a conta está desativada quando a senha está errada', async () => {
+    const user = { ...(await buildUser()), deactivatedAt: new Date() };
+    usersService.findByEmail.mockResolvedValue(user);
+    await expect(
+      authService.login({ email: user.email, password: 'wrong-password' }),
+    ).rejects.toMatchObject(new UnauthorizedException('Credenciais inválidas'));
   });
 
   it('rejeita com exatamente o mesmo 401 quando o e-mail não existe', async () => {

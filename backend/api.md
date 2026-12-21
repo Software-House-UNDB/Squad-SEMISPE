@@ -95,12 +95,24 @@ nunca a senha ou outros dados pessoais.
 | Método | Rota | Acesso |
 | --- | --- | --- |
 | POST | `/api/users` | Público; novos usuários recebem `user` |
-| GET | `/api/users` | Administrador |
-| GET/PATCH/DELETE | `/api/users/:id` | Próprio usuário ou administrador |
+| GET | `/api/users` | Administrador (lista paginada com filtros) |
+| GET | `/api/users/:id/access` | Administrador |
+| PATCH | `/api/users/:id/role` | Administrador (nunca a própria conta) |
+| PATCH | `/api/users/:id/status` | Administrador (nunca a própria conta) |
+| GET/PATCH/DELETE | `/api/users/:id` | Somente o próprio usuário |
+| GET/PATCH | `/api/users/me` | Usuário autenticado |
 
 Nas rotas protegidas, envie `Authorization: Bearer TOKEN`.
 Sem token, token inválido/expirado ou conta excluída: `401`.
-Usuário comum tentando listar usuários ou acessar outra conta: `403`.
+Usuário comum tentando listar usuários, ou qualquer pessoa (inclusive
+administrador) tentando ver, editar ou excluir outra conta por `/api/users/:id`:
+`403`. Administradores gerenciam outras contas apenas pelas rotas de perfil e
+situação, que validam as regras e registram o histórico.
+
+Conta desativada: o login responde `401` com
+`Conta desativada. Procure a administração do Parque.` (somente quando a senha
+está correta; com senha errada continua `Credenciais inválidas`), e tokens já
+emitidos deixam de valer.
 O JWT é validado contra o banco a cada requisição; email e papel atuais
 prevalecem sobre os dados antigos do token. Falhas do banco não são tratadas
 como credenciais inválidas. A versão de sessão é conferida contra `tokenVersion`
@@ -120,6 +132,7 @@ Modelo de usuário (`User`):
 | `phone`       | não         | formatação é removida antes de salvar; aceita 10 ou 11 dígitos       |
 | `password`    | sim (na criação) | mínimo de 8 caracteres; nunca retornado nas respostas          |
 | `role`        | —           | definido pelo backend (`user` por padrão); não pode ser enviado pelo cliente |
+| `deactivatedAt` | —         | `null` para conta ativa; data da desativação. Alterado só pela rota de situação |
 
 `cpf`/`cnpj` aceitam entrada formatada (ex.: `123.456.789-09`) — os
 caracteres não numéricos são removidos automaticamente antes da validação e
@@ -177,12 +190,67 @@ curl -X POST http://localhost:3000/api/users \
   }'
 ```
 
-### Listar usuários
+### Listar usuários (admin)
 
 ```bash
-curl -X GET http://localhost:3000/api/users \
-  -H "Authorization: Bearer TOKEN"
+curl "http://localhost:3000/api/users?search=maria&role=user&status=active&page=1&limit=20" \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
 ```
+
+Todos os filtros são opcionais. `search` procura em nome e e-mail (texto
+literal: `%` e `_` não são curingas); `role` = `user` ou `admin`; `status` =
+`active` ou `inactive`; `limit` padrão 20, máximo 100. Ordem: nome.
+
+```json
+{ "items": [{ "id": 2, "name": "Maria", "email": "maria@example.com", "role": "user", "deactivatedAt": null }], "total": 1, "page": 1, "limit": 20 }
+```
+
+(Os demais campos da conta foram omitidos; senha e `tokenVersion` nunca são
+retornados.)
+
+### Detalhes de acesso de uma conta (admin)
+
+```bash
+curl http://localhost:3000/api/users/2/access \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN"
+```
+
+```json
+{
+  "reservations": 2,
+  "ideas": 0,
+  "events": [
+    { "id": 5, "action": "promoted", "createdAt": "2026-12-02T19:40:00.000Z", "actor": { "id": 1, "name": "Pedro Brasil" } }
+  ]
+}
+```
+
+`action`: `promoted`, `demoted`, `deactivated` ou `reactivated`, do mais
+recente para o mais antigo. `actor` fica `null` se a conta de quem fez a
+mudança foi excluída.
+
+### Mudar perfil ou situação (admin)
+
+```bash
+curl -X PATCH http://localhost:3000/api/users/2/role \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN" \
+  -H "Content-Type: application/json" \
+  -d '{ "role": "admin" }'
+
+curl -X PATCH http://localhost:3000/api/users/2/status \
+  -H "Authorization: Bearer TOKEN_DO_ADMIN" \
+  -H "Content-Type: application/json" \
+  -d '{ "active": false }'
+```
+
+Respondem a conta atualizada. Cada mudança efetiva grava um evento no
+histórico; pedir o que já vale (ex.: promover quem já é admin) não grava nada.
+Rebaixar e desativar encerram as sessões abertas da conta. Reservas, ideias e
+bloqueios continuam vinculados.
+
+- `403`: alterar a própria conta (`Você não pode alterar o perfil ou a situação da sua própria conta.`), ou quem pediu deixou de ser administrador ativo durante a operação.
+- `404`: conta inexistente.
+- `409`: `O sistema precisa de pelo menos um administrador ativo.` ou `Reative a conta antes de promovê-la.`
 
 ### Buscar usuário por id
 
