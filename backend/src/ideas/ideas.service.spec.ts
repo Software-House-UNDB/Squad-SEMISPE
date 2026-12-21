@@ -4,9 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
-import { Role } from '../users/entities/user.entity';
+import { Role, User } from '../users/entities/user.entity';
 import { Idea, IdeaCategory, IdeaStatus } from './entities/idea.entity';
 import { IdeasService } from './ideas.service';
+import { IdeaReview } from './entities/idea-review.entity';
 
 describe('IdeasService (regras de dono e de status)', () => {
   const author: AuthenticatedUser = {
@@ -34,6 +35,13 @@ describe('IdeasService (regras de dono e de status)', () => {
     findOneBy: jest.Mock;
     update: jest.Mock;
     delete: jest.Mock;
+    manager: { transaction: jest.Mock };
+  };
+  let manager: {
+    findOne: jest.Mock;
+    save: jest.Mock;
+    create: jest.Mock;
+    getRepository: jest.Mock;
   };
   let service: IdeasService;
 
@@ -56,6 +64,22 @@ describe('IdeasService (regras de dono e de status)', () => {
       findOneBy: jest.fn(() => Promise.resolve(stored)),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
       delete: jest.fn().mockResolvedValue({ affected: 1 }),
+      manager: {
+        transaction: jest.fn(
+          (operation: (value: typeof manager) => Promise<unknown>) =>
+            operation(manager),
+        ),
+      },
+    };
+    manager = {
+      findOne: jest.fn((entity: unknown) =>
+        Promise.resolve(
+          entity === User ? { id: 1, name: 'Admin', role: Role.ADMIN } : stored,
+        ),
+      ),
+      save: jest.fn().mockResolvedValue(undefined),
+      create: jest.fn((_entity: unknown, data: unknown) => data),
+      getRepository: jest.fn(() => repository),
     };
     service = new IdeasService(repository as never);
   });
@@ -79,7 +103,7 @@ describe('IdeasService (regras de dono e de status)', () => {
     expect(repository.findOne).toHaveBeenCalledWith(
       expect.objectContaining({ relations: { author: true } }),
     );
-    expect(result).toBe(stored);
+    expect(result).toEqual(stored);
   });
 
   it('nunca seleciona senha, CPF, CNPJ ou role do autor', async () => {
@@ -94,8 +118,8 @@ describe('IdeasService (regras de dono e de status)', () => {
 
   describe('findOne', () => {
     it('permite ao autor e ao admin', async () => {
-      await expect(service.findOne(10, author)).resolves.toBe(stored);
-      await expect(service.findOne(10, admin)).resolves.toBe(stored);
+      await expect(service.findOne(10, author)).resolves.toEqual(stored);
+      await expect(service.findOne(10, admin)).resolves.toEqual(stored);
     });
 
     it('retorna 403 para outro usuário', async () => {
@@ -154,7 +178,7 @@ describe('IdeasService (regras de dono e de status)', () => {
     });
 
     it('não grava nada quando o corpo está vazio', async () => {
-      await expect(service.update(10, {}, author)).resolves.toBe(stored);
+      await expect(service.update(10, {}, author)).resolves.toEqual(stored);
       expect(repository.update).not.toHaveBeenCalled();
     });
   });
@@ -163,19 +187,78 @@ describe('IdeasService (regras de dono e de status)', () => {
     it('altera o status de qualquer ideia', async () => {
       stored = buildIdea(IdeaStatus.APPROVED);
       await expect(
-        service.updateStatus(10, IdeaStatus.SUBMITTED),
-      ).resolves.toBe(stored);
-      expect(repository.update).toHaveBeenCalledWith(
-        { id: 10 },
-        { status: IdeaStatus.SUBMITTED },
+        service.updateStatus(
+          10,
+          { status: IdeaStatus.SUBMITTED },
+          admin.userId,
+        ),
+      ).resolves.toEqual(stored);
+      expect(manager.save).toHaveBeenCalledWith(
+        IdeaReview,
+        expect.objectContaining({
+          ideaId: 10,
+          fromStatus: IdeaStatus.APPROVED,
+          toStatus: IdeaStatus.SUBMITTED,
+          reviewerId: admin.userId,
+          reviewerName: 'Admin',
+        }),
       );
     });
 
     it('retorna 404 para ideia inexistente', async () => {
-      repository.update.mockResolvedValue({ affected: 0 });
+      stored = null;
       await expect(
-        service.updateStatus(10, IdeaStatus.APPROVED),
+        service.updateStatus(10, { status: IdeaStatus.APPROVED }, admin.userId),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('recusa uma etapa de referência desatualizada sem alterar a ideia ou histórico', async () => {
+      stored = buildIdea(IdeaStatus.EVALUATION);
+      await expect(
+        service.updateStatus(
+          10,
+          { status: IdeaStatus.APPROVED, expectedStatus: IdeaStatus.SUBMITTED },
+          admin.userId,
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('registra observação na mesma etapa sem exigir mudança de status', async () => {
+      await service.updateStatus(
+        10,
+        { status: IdeaStatus.SUBMITTED, note: '  Em triagem  ' },
+        admin.userId,
+      );
+      expect(manager.save).toHaveBeenCalledWith(
+        IdeaReview,
+        expect.objectContaining({
+          fromStatus: IdeaStatus.SUBMITTED,
+          toStatus: IdeaStatus.SUBMITTED,
+          note: 'Em triagem',
+        }),
+      );
+    });
+
+    it('não gera histórico vazio quando nada mudou', async () => {
+      await service.updateStatus(
+        10,
+        { status: IdeaStatus.SUBMITTED, note: '  ' },
+        admin.userId,
+      );
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('não grava análise se o administrador perdeu acesso', async () => {
+      manager.findOne.mockResolvedValueOnce(null);
+      await expect(
+        service.updateStatus(
+          10,
+          { status: IdeaStatus.EVALUATION },
+          admin.userId,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(manager.save).not.toHaveBeenCalled();
     });
   });
 

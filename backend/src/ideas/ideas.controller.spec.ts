@@ -10,6 +10,7 @@ import { Idea, IdeaCategory, IdeaStatus } from './entities/idea.entity';
 import { IdeasModule } from './ideas.module';
 import { IdeasService } from './ideas.service';
 import { UserAccessEvent } from '../users/access/user-access-event.entity';
+import { IdeaReview } from './entities/idea-review.entity';
 
 describe('IdeasController (HTTP, validação e permissões)', () => {
   let app: INestApplication<Server>;
@@ -35,6 +36,10 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
   const service = {
     create: jest.fn().mockResolvedValue(idea),
     findAll: jest.fn().mockResolvedValue([idea]),
+    findAdmin: jest
+      .fn()
+      .mockResolvedValue({ items: [idea], total: 1, page: 1, limit: 20 }),
+    adminDetail: jest.fn().mockResolvedValue({ ...idea, reviews: [] }),
     findMine: jest.fn().mockResolvedValue([idea]),
     findOne: jest.fn().mockResolvedValue(idea),
     update: jest.fn().mockResolvedValue(idea),
@@ -58,6 +63,8 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
       ],
     })
       .overrideProvider(getRepositoryToken(Idea))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(IdeaReview))
       .useValue({})
       .overrideProvider(getRepositoryToken(UserAccessEvent))
       .useValue({})
@@ -115,6 +122,8 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
     ['post', '/api/ideas'],
     ['get', '/api/ideas/mine'],
     ['get', '/api/ideas'],
+    ['get', '/api/ideas/admin'],
+    ['get', '/api/ideas/admin/10'],
     ['get', '/api/ideas/10'],
     ['patch', '/api/ideas/10'],
     ['patch', '/api/ideas/10/status'],
@@ -150,6 +159,76 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
   it('bloqueia a listagem geral para usuário comum', async () => {
     await http().get('/api/ideas').set(auth(userToken)).expect(403);
     expect(service.findAll).not.toHaveBeenCalled();
+  });
+
+  it.each(['/api/ideas/admin', '/api/ideas/admin/10'])(
+    'bloqueia a gestão para usuário comum em %s',
+    async (url) => {
+      await http().get(url).set(auth(userToken)).expect(403);
+      expect(service.findAdmin).not.toHaveBeenCalled();
+      expect(service.adminDetail).not.toHaveBeenCalled();
+    },
+  );
+
+  it('pagina e filtra a gestão sem confundir admin com :id', async () => {
+    await http()
+      .get(
+        '/api/ideas/admin?search=%20Ana%20&category=health&status=evaluation&page=2&limit=5',
+      )
+      .set(auth(adminToken))
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(service.findAdmin).toHaveBeenCalledWith({
+      search: 'Ana',
+      category: 'health',
+      status: 'evaluation',
+      page: 2,
+      limit: 5,
+    });
+    expect(service.findOne).not.toHaveBeenCalled();
+  });
+
+  it('consulta o histórico apenas na rota administrativa', async () => {
+    await http()
+      .get('/api/ideas/admin/10')
+      .set(auth(adminToken))
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(service.adminDetail).toHaveBeenCalledWith(10);
+  });
+
+  it.each([
+    'page=0',
+    'page=1.5',
+    'page=abc',
+    'limit=101',
+    'category=invalid',
+    'status=invalid',
+    'search=' + 'a'.repeat(101),
+    'extra=x',
+  ])('rejeita filtro inválido %s', async (query) => {
+    await http()
+      .get(`/api/ideas/admin?${query}`)
+      .set(auth(adminToken))
+      .expect(400);
+    expect(service.findAdmin).not.toHaveBeenCalled();
+  });
+
+  it('registra observação com a identidade do administrador autenticado', async () => {
+    await http()
+      .patch('/api/ideas/10/status')
+      .set(auth(adminToken))
+      .send({
+        status: 'evaluation',
+        expectedStatus: 'submitted',
+        note: '  Triagem  ',
+      })
+      .expect(200);
+    expect(service.updateStatus).toHaveBeenCalledWith(
+      10,
+      { status: 'evaluation', expectedStatus: 'submitted', note: 'Triagem' },
+      ADMIN_ID,
+    );
   });
 
   it('permite ao admin listar com filtros', async () => {
@@ -224,7 +303,11 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
       .set(auth(adminToken))
       .send({ status: IdeaStatus.APPROVED })
       .expect(200);
-    expect(service.updateStatus).toHaveBeenCalledWith(10, IdeaStatus.APPROVED);
+    expect(service.updateStatus).toHaveBeenCalledWith(
+      10,
+      { status: IdeaStatus.APPROVED },
+      ADMIN_ID,
+    );
   });
 
   it('repassa o usuário logado na exclusão', async () => {

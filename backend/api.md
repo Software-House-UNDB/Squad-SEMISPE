@@ -717,6 +717,9 @@ documento de requisitos). Os dados do proponente (nome, instituição, e-mail e
 telefone) vêm da conta do usuário; a ideia guarda apenas o `authorId`. Não há
 anexos nem envio de e-mail nesta versão.
 
+A gestão está disponível no painel em `/admin/ideias`. Contratos da lista
+paginada, histórico e observações internas em [admin-ideas.md](admin-ideas.md).
+
 ### Como testar no Postman (passo a passo)
 
 Você vai precisar de **dois tokens**: um de usuário comum (o autor da ideia) e
@@ -735,6 +738,7 @@ um de administrador. Em todas as requisições com corpo, use
   "institution": "UNDB",
   "phone": "98912345678",
   "email": "autor.ideias@example.com",
+  "cpf": "52998224725",
   "password": "senha12345"
 }
 ```
@@ -813,10 +817,10 @@ O login aceita cinco tentativas por minuto por IP. Se aparecer `429`, espere um 
 - Repita o passo 6. Esperado: **`409`** com
   `A ideia já está em avaliação e não pode mais ser alterada.`
 
-**Passo 10 — Remover** (TOKEN DO ADMIN)
+**Passo 10 — Conferir a preservação da análise** (TOKEN DO ADMIN)
 
-- `DELETE http://localhost:3000/api/ideas/ID` → `200` sem corpo.
-- `GET http://localhost:3000/api/ideas/ID` depois → `404`.
+- `DELETE http://localhost:3000/api/ideas/ID` → `409`, pois a ideia já possui análise.
+- `GET http://localhost:3000/api/ideas/admin/ID` → `200`, com histórico preservado.
 
 | Campo | Obrigatório na criação | Observações |
 | ----- | ---------------------- | ----------- |
@@ -871,13 +875,17 @@ token inválido → `401`.
 | POST | `/api/ideas` | qualquer usuário logado | `201` com a ideia e o autor |
 | GET | `/api/ideas/mine` | usuário logado (somente as próprias) | `200` com uma lista |
 | GET | `/api/ideas` | admin; filtros opcionais `?category=` e `?status=` | `200` com uma lista |
+| GET | `/api/ideas/admin` | admin; busca, categoria, etapa e paginação | `200` com `{ items, total, page, limit }` |
+| GET | `/api/ideas/admin/:id` | admin | `200` com a ideia, proponente e histórico interno |
 | GET | `/api/ideas/:id` | admin ou o autor | `200` com a ideia e o autor |
 | PATCH | `/api/ideas/:id` | somente o autor, enquanto `submitted` | `200` com a ideia atualizada |
 | PATCH | `/api/ideas/:id/status` | admin | `200` com a ideia atualizada |
-| DELETE | `/api/ideas/:id` | admin a qualquer momento; autor só enquanto `submitted` | `200` sem corpo |
+| DELETE | `/api/ideas/:id` | admin; autor só enquanto `submitted`; ambos apenas sem histórico de análise | `200` sem corpo |
 
 Regras de acesso:
 
+- Ideia com histórico de análise não pode ser excluída → `409`, inclusive para admin.
+- Observações internas são retornadas somente em `/api/ideas/admin/:id`.
 - Usuário comum em rota de admin, ou acessando ideia de outra pessoa → `403`.
 - O conteúdo da ideia só é editado pelo autor; um admin que não seja o autor recebe `403` no `PATCH /api/ideas/:id`.
 - Quando o status deixa de ser `submitted`, o autor não pode mais editar nem excluir → `409` com a mensagem

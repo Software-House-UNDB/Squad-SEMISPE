@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   ParseEnumPipe,
   ParseIntPipe,
@@ -23,6 +24,7 @@ import { UpdateIdeaStatusDto } from './dto/update-idea-status.dto';
 import { UpdateIdeaDto } from './dto/update-idea.dto';
 import { IdeaCategory, IdeaStatus } from './entities/idea.entity';
 import { IdeasService } from './ideas.service';
+import { ListAdminIdeasQueryDto } from './dto/list-admin-ideas-query.dto';
 
 interface AuthenticatedRequest {
   user: AuthenticatedUser;
@@ -54,11 +56,29 @@ export class IdeasController {
 
   // Declarada antes de ':id' para "mine" não ser lido como id.
   @Get('mine')
+  @Header('Cache-Control', 'no-store')
   findMine(@Req() req: AuthenticatedRequest) {
     return this.ideasService.findMine(req.user.userId);
   }
 
+  @Get('admin')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  findAdmin(@Query() query: ListAdminIdeasQueryDto) {
+    return this.ideasService.findAdmin(query);
+  }
+
+  @Get('admin/:id')
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN)
+  adminDetail(@Param('id', ParseIntPipe) id: number) {
+    return this.ideasService.adminDetail(id);
+  }
+
   @Get()
+  @Header('Cache-Control', 'no-store')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   findAll(
@@ -70,6 +90,7 @@ export class IdeasController {
   }
 
   @Get(':id')
+  @Header('Cache-Control', 'no-store')
   findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthenticatedRequest,
@@ -78,13 +99,15 @@ export class IdeasController {
   }
 
   @Patch(':id/status')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   updateStatus(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateIdeaStatusDto,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.ideasService.updateStatus(id, dto.status);
+    return this.ideasService.updateStatus(id, dto, req.user.userId);
   }
 
   @Patch(':id')

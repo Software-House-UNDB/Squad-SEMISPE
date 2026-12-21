@@ -8,6 +8,9 @@ de autenticação, navegação, identidade visual e permissões administrativas.
 
 - `/admin`: visão geral do portal, com as áreas de gestão e sua disponibilidade.
 - `/admin/reservas`: módulo operacional de análise de reservas.
+- `/admin/espacos`: gestão de espaços e bloqueios de agenda.
+- `/admin/usuarios`: gestão de usuários e permissões.
+- `/admin/ideias`: consulta e análise das propostas da comunidade.
 - Demais rotas `/admin/:moduleId`: apresentação do escopo planejado para cada área,
   sem formulários ou ações que aparentem uma gestão ainda não implementada.
 
@@ -31,14 +34,17 @@ Reservas já permite consultar pedidos, anexos e histórico, aprovar ou rejeitar
 solicitações. Contratos, testes e acesso local estão em
 [admin-reservations.md](admin-reservations.md).
 
-Os demais módulos possuem navegação e escopo identificados como **planejados**.
+Espaços e Usuários também possuem gestão implementada. Banco de ideias oferece
+busca, filtros, detalhes, atualização de etapa e histórico interno de análise;
+contratos, migration e testes em [admin-ideas.md](admin-ideas.md).
+
+Os módulos ainda não implementados possuem navegação e escopo identificados como **planejados**.
 Uma API de domínio já existente não significa que sua interface administrativa
 esteja pronta. As próximas implementações devem usar os endpoints e regras de
 cada domínio e manter a proteção administrativa no backend.
 
-A correção da estrutura geral não altera as regras nem os endpoints de reservas.
-Não exige migration. A implementação funcional dos demais módulos continua para
-as próximas etapas.
+Cada módulo documenta suas próprias regras e migrations. A estrutura compartilhada
+continua disponível para as próximas integrações do painel.
 
 Validação da estrutura geral em 17/11/2026: 28 testes de frontend passaram, incluindo
 acesso restrito, visão geral, navegação entre módulos e indicação de funcionalidades

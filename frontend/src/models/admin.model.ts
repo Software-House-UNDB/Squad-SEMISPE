@@ -137,7 +137,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
       'Registrar a avaliação e atualizar a situação',
       'Preservar o histórico das ideias',
     ],
-    available: false,
+    available: true,
   },
   {
     id: 'usuarios',
