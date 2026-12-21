@@ -33,7 +33,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
       'Atualizar fotos, capacidade e equipamentos',
       'Ativar ou desativar espaços',
     ],
-    available: false,
+    available: true,
   },
   {
     id: 'eventos',
