@@ -222,4 +222,10 @@ describe('gestão administrativa de espaços', () => {
     expect(updateSpace).not.toHaveBeenCalled();
     expect(hook.result.current.editing).toBeNull();
   });
+
+  it('abre o painel de bloqueios pela URL em vez do formulário', async () => {
+    const hook = await loaded('/admin/espacos?espaco=3&bloqueios=1');
+    expect(hook.result.current.blocksFor?.id).toBe(3);
+    expect(hook.result.current.editing).toBeNull();
+  });
 });

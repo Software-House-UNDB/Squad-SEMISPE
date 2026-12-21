@@ -13,6 +13,7 @@ import { Role, User } from '../users/entities/user.entity';
 import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
 import { Space, SpaceState } from './entities/space.entity';
+import { SpaceBlock } from './blocks/space-block.entity';
 import { SpacesModule } from './spaces.module';
 import { SpacesService } from './spaces.service';
 
@@ -99,6 +100,8 @@ describe('SpacesController (HTTP, validação e permissões)', () => {
       ],
     })
       .overrideProvider(getRepositoryToken(Space))
+      .useValue({})
+      .overrideProvider(getRepositoryToken(SpaceBlock))
       .useValue({})
       .overrideProvider(getRepositoryToken(User))
       .useValue({

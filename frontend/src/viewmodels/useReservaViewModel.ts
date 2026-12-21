@@ -955,7 +955,11 @@ export function useReservaViewModel(
       } else if (cause instanceof ApiError && cause.status === 409) {
         void availability.refetch();
         setEditing('inicio');
-        setError('Esse horário acabou de ser ocupado. Escolha outro horário ou edite a data.');
+        setError(
+          cause.message === 'O espaço está bloqueado neste horário.'
+            ? 'Esse horário ficou indisponível porque o espaço foi bloqueado pela administração. Escolha outro horário ou edite a data.'
+            : 'Esse horário acabou de ser ocupado. Escolha outro horário ou edite a data.'
+        );
       } else if (cause instanceof ApiError && cause.status === 429) {
         setError('Muitas tentativas de envio. Aguarde um minuto antes de tentar novamente.');
       } else if (cause instanceof ApiError && cause.status < 500) {

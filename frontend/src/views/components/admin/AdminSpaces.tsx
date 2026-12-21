@@ -1,9 +1,10 @@
-import { Building2, MapPin, Pencil, Plus, Power, RefreshCw, Trash2, Users, XCircle } from 'lucide-react';
+import { Building2, CalendarX2, MapPin, Pencil, Plus, Power, RefreshCw, Trash2, Users, XCircle } from 'lucide-react';
 import { canDelete, type AdminSpace } from '../../../models/admin-space.model';
 import { spacesAdminError, useAdminSpacesViewModel } from '../../../viewmodels/useAdminSpacesViewModel';
 import { primaryButtonClass, secondaryButtonClass } from '../ui/formStyles';
 import { AdminSpaceForm } from './AdminSpaceForm';
 import { SpaceActionDialog } from './SpaceActionDialog';
+import { SpaceBlocksPanel } from './SpaceBlocksPanel';
 
 const actionClass =
   'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold ring-1 ring-semispe-blue-dark/15 transition-colors hover:bg-semispe-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-semispe-blue-dark';
@@ -40,7 +41,7 @@ export function AdminSpaces({
   onSessionExpired: () => void;
 }) {
   const vm = useAdminSpacesViewModel(token, accountId, onSessionExpired);
-  const formOpen = vm.editing !== null;
+  const formOpen = vm.editing !== null || vm.blocksFor !== null;
   return (
     <div className="mx-auto max-w-[1440px]">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -85,7 +86,16 @@ export function AdminSpaces({
         </div>
       )}
 
-      {formOpen ? (
+      {vm.blocksFor ? (
+        <SpaceBlocksPanel
+          key={vm.blocksFor.id}
+          space={vm.blocksFor}
+          token={token}
+          accountId={accountId}
+          onSessionExpired={onSessionExpired}
+          onBack={vm.closeBlocks}
+        />
+      ) : vm.editing ? (
         <div className="mt-7 max-w-3xl">
           <AdminSpaceForm
             key={vm.editing === 'new' ? 'new' : vm.editing!.id}
@@ -163,6 +173,16 @@ export function AdminSpaces({
                         >
                           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           Editar
+                        </button>
+                        <button
+                          type="button"
+                          className={actionClass}
+                          aria-label={`Bloqueios de ${space.name}`}
+                          onClick={() => vm.openBlocks(space.id)}
+                          disabled={vm.isSaving}
+                        >
+                          <CalendarX2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Bloqueios
                         </button>
                         <button
                           type="button"

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,6 +7,12 @@ import { adminQueryKey } from '../../../viewmodels/useAdminReservationsViewModel
 import { fetchAdminSpaces } from '../../../services/admin-spaces.service';
 import { AdminSpaces } from './AdminSpaces';
 
+vi.mock('../../../services/space-blocks.service', () => ({
+  fetchSpaceBlocks: vi.fn().mockResolvedValue([]),
+  fetchBlockConflicts: vi.fn(),
+  createSpaceBlock: vi.fn(),
+  deleteSpaceBlock: vi.fn(),
+}));
 vi.mock('../../../services/admin-spaces.service', () => ({
   fetchAdminSpaces: vi.fn(),
   createSpace: vi.fn(),
@@ -99,5 +105,13 @@ describe('AdminSpaces', () => {
     vi.mocked(fetchAdminSpaces).mockResolvedValue([{ ...base, location: '' }]);
     show();
     expect(await screen.findByText('Localização não informada')).toBeTruthy();
+  });
+
+  it('abre os bloqueios de um espaço pelo botão da lista', async () => {
+    vi.mocked(fetchAdminSpaces).mockResolvedValue([base]);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bloqueios de Sala de Reunião 1' }));
+    expect(await screen.findByRole('heading', { name: 'Bloqueios de Sala de Reunião 1' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Espaços cadastrados' })).toBeNull();
   });
 });
