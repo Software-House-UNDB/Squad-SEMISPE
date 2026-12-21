@@ -36,6 +36,7 @@
     "test:integrity:docker": "node test/integrity-docker.smoke.cjs",
     "dev:spaces-admin": "ts-node test/create-spaces-admin.ts",
     "test:ideas:http": "ts-node test/ideas-http.smoke.ts",
+    "test:ideas:docker": "npm run build && node test/ideas-admin.docker.smoke.cjs",
     "typeorm": "typeorm-ts-node-commonjs",
     "migration:generate": "npm run typeorm -- migration:generate -d src/database/data-source.ts",
     "migration:run": "npm run typeorm -- migration:run -d src/database/data-source.ts",

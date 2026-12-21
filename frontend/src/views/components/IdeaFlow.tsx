@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react';
+import { ClipboardCheck } from 'lucide-react';
 import { IDEA_FLOW } from '../../models/idea.model';
 
 /**
@@ -41,8 +41,8 @@ export function IdeaFlow() {
       </ol>
 
       <p className="mt-7 inline-flex items-start gap-2 rounded-xl bg-semispe-surface px-4 py-3 text-sm text-semispe-blue-dark/80">
-        <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        O contato sobre a sua ideia é feito pelo e-mail da sua conta.
+        <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        Sua proposta fica registrada no portal. Acompanhe o andamento em Minhas ideias.
       </p>
     </div>
   );

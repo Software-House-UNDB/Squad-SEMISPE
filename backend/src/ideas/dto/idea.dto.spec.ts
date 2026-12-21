@@ -102,6 +102,35 @@ describe('Idea DTOs (ValidationPipe)', () => {
     expect(await updateStatus({ status })).toEqual({ status });
   });
 
+  it('aceita observação interna e transforma texto vazio em null', async () => {
+    expect(
+      await updateStatus({
+        status: 'evaluation',
+        expectedStatus: 'submitted',
+        note: '  Parecer  ',
+      }),
+    ).toEqual({
+      status: 'evaluation',
+      expectedStatus: 'submitted',
+      note: 'Parecer',
+    });
+    expect(await updateStatus({ status: 'evaluation', note: '  ' })).toEqual({
+      status: 'evaluation',
+      note: null,
+    });
+  });
+
+  it.each([
+    { note: 'a'.repeat(2001) },
+    { note: 7 },
+    { expectedStatus: 'invalid' },
+    { reviewerId: 1 },
+  ])('rejeita dados de análise inválidos %j', async (fields) => {
+    await expect(
+      updateStatus({ status: 'evaluation', ...fields }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it.each([
     ['status inexistente', { status: 'arquivada' }],
     ['status ausente', {}],

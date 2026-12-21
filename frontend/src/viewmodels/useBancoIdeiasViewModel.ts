@@ -90,6 +90,7 @@ export function useBancoIdeiasViewModel(): BancoIdeiasViewModel {
     enabled: auth.status === 'authenticated',
     staleTime: 0,
     refetchOnWindowFocus: false,
+    refetchInterval: 30_000,
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
   });
 

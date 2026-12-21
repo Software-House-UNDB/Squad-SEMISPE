@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Check, Mail, X } from 'lucide-react';
+import { Check, ClipboardCheck, X } from 'lucide-react';
 import { IDEA_CATEGORY_LABEL, IDEA_FLOW, ideaStageIndex, type Idea } from '../../models/idea.model';
 import { IdeaStatusBadge } from './IdeaStatusBadge';
 
@@ -145,8 +145,9 @@ export function IdeaModal({ idea, onClose }: IdeaModalProps) {
         </section>
 
         <p className="mt-6 flex items-start gap-2 text-xs text-semispe-blue-dark/75">
-          <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          A equipe do Parque atualiza a etapa da ideia, e o contato chega pelo e-mail da sua conta.
+          <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          Sua ideia está registrada no portal. A equipe do Parque atualiza a etapa, e você acompanha o andamento
+          em Minhas ideias.
         </p>
       </div>
     </dialog>

@@ -150,9 +150,9 @@ export function IdeaFormCard({ vm, account }: IdeaFormCardProps) {
         >
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-            <strong>Ideia enviada!</strong> “{vm.sentIdea.title}” foi recebida e está na etapa{' '}
-            <strong>{IDEA_STATUS_INFO[vm.sentIdea.status].label}</strong>. Acompanhe o andamento em Minhas ideias; o
-            contato do Parque chega pelo e-mail <strong>{account.email}</strong>.
+            <strong>Ideia registrada!</strong> “{vm.sentIdea.title}” foi recebida e está na etapa{' '}
+            <strong>{IDEA_STATUS_INFO[vm.sentIdea.status].label}</strong>. Acompanhe o andamento da proposta em{' '}
+            <strong>Minhas ideias</strong>.
           </p>
           <button
             type="button"

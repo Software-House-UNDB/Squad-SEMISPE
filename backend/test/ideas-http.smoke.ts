@@ -1,7 +1,9 @@
 import { strict as assert } from 'node:assert';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
+import { In } from 'typeorm';
 import dataSource from '../src/database/data-source';
 import { Idea, IdeaStatus } from '../src/ideas/entities/idea.entity';
+import { IdeaReview } from '../src/ideas/entities/idea-review.entity';
 import { Role, User } from '../src/users/entities/user.entity';
 
 interface LoginResponse {
@@ -70,6 +72,7 @@ async function main(): Promise<void> {
         name: `Teste ideias ${key}`,
         institution: 'Instituição de teste',
         phone: '98912345678',
+        cpf: String(randomInt(10_000_000_000, 99_999_999_999)),
         email: emails[key],
         password,
       });
@@ -199,14 +202,14 @@ async function main(): Promise<void> {
       409,
     );
 
-    // Exclusão: admin a qualquer momento
+    // Uma análise registrada deve ser preservada, inclusive para o admin.
     assert.equal(
       (await http('DELETE', path, undefined, tokens.admin)).status,
-      200,
+      409,
     );
     assert.equal(
       (await http('GET', path, undefined, tokens.admin)).status,
-      404,
+      200,
     );
 
     // Exclusão pelo próprio autor enquanto submitted
@@ -235,6 +238,14 @@ async function main(): Promise<void> {
       );
       const ids = temporary.map((user) => user.id);
       if (ids.length > 0) {
+        const temporaryIdeas = await ideas.find({
+          where: { authorId: In(ids) },
+          select: { id: true },
+        });
+        if (temporaryIdeas.length)
+          await dataSource
+            .getRepository(IdeaReview)
+            .delete({ ideaId: In(temporaryIdeas.map((idea) => idea.id)) });
         await ideas.delete(ids.map((authorId) => ({ authorId })));
         await users.delete(ids);
       }
