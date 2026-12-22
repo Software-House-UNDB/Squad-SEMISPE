@@ -241,6 +241,7 @@ async function main() {
       .set(newUserAuth)
       .send({
         title: 'Ideia protegida',
+          residenceNeighborhood: 'Centro',
         category: 'technology',
         problem: 'Problema',
         solution: 'Solução',

@@ -88,6 +88,7 @@ export interface Idea {
   id: number;
   title: string;
   category: IdeaCategory;
+  residenceNeighborhood: string | null;
   problem: string;
   solution: string;
   expectedBenefits: string;
@@ -101,7 +102,7 @@ export interface Idea {
 export type CreateIdeaRequest = Pick<
   Idea,
   'title' | 'category' | 'problem' | 'solution' | 'expectedBenefits' | 'targetAudience' | 'applicationArea'
->;
+> & { residenceNeighborhood: string };
 
 /** Limite dos textos longos na API (`LONG_TEXT_MAX` do backend) */
 export const IDEA_LONG_TEXT_MAX = 5000;
@@ -119,6 +120,10 @@ export const ideaSchema = z.object({
     .string()
     .refine(isIdeaCategory, 'Escolha a categoria da ideia.')
     .transform((value) => value as IdeaCategory),
+  residenceNeighborhood: z
+    .string()
+    .transform((value) => value.normalize('NFC').trim().replace(/\s+/g, ' '))
+    .pipe(z.string().min(1, 'Informe o bairro de moradia.').max(120, 'O bairro deve ter até 120 caracteres.')),
   problem: longText('Descreva o problema que a ideia resolve.', 'O problema deve ter até 5.000 caracteres.'),
   solution: longText('Descreva a solução proposta.', 'A solução deve ter até 5.000 caracteres.'),
   expectedBenefits: longText('Conte quais benefícios você espera.', 'Os benefícios devem ter até 5.000 caracteres.'),
@@ -140,6 +145,7 @@ export type ValidIdeaForm = z.output<typeof ideaSchema>;
 export const EMPTY_IDEA_FORM: IdeaForm = {
   title: '',
   category: '',
+  residenceNeighborhood: '',
   problem: '',
   solution: '',
   expectedBenefits: '',
@@ -151,6 +157,7 @@ export function toCreateIdeaRequest(form: ValidIdeaForm): CreateIdeaRequest {
   return {
     title: form.title.trim(),
     category: form.category,
+    residenceNeighborhood: form.residenceNeighborhood,
     problem: form.problem.trim(),
     solution: form.solution.trim(),
     expectedBenefits: form.expectedBenefits.trim(),

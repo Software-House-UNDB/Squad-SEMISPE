@@ -11,7 +11,7 @@ import {
   type ValidIdeaForm,
 } from '../models/idea.model';
 import { ApiError } from '../services/api';
-import { createIdea, fetchMyIdeas, myIdeasQueryKey } from '../services/ideas.service';
+import { createIdea, fetchIdeaNeighborhoods, fetchMyIdeas, myIdeasQueryKey } from '../services/ideas.service';
 import { type AuthMode } from './useAuthModalViewModel';
 import { useAuth, type AuthViewModel } from './useAuth';
 import { usePageNavigation, type PageNavigationViewModel } from './usePageNavigation';
@@ -34,6 +34,7 @@ export interface BancoIdeiasViewModel extends PageNavigationViewModel {
   /** Ideia que acabou de ser enviada, para a confirmação */
   sentIdea: Idea | null;
   dismissSentIdea: () => void;
+  neighborhoods: { options: string[]; isLoading: boolean; isError: boolean; retry: () => void };
   myIdeas: {
     ideas: Idea[];
     isLoading: boolean;
@@ -77,6 +78,13 @@ export function useBancoIdeiasViewModel(): BancoIdeiasViewModel {
 
   const accountId = auth.account?.id;
   const ideasKey = [...myIdeasQueryKey, accountId] as const;
+  const neighborhoods = useQuery({
+    queryKey: ['idea-neighborhoods'],
+    queryFn: ({ signal }) => fetchIdeaNeighborhoods(auth.accessToken!, signal),
+    enabled: auth.status === 'authenticated',
+    staleTime: 24 * 60 * 60 * 1000,
+    retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
+  });
   const myIdeas = useQuery({
     queryKey: ideasKey,
     queryFn: async ({ signal }) => {
@@ -129,6 +137,14 @@ export function useBancoIdeiasViewModel(): BancoIdeiasViewModel {
     submitError,
     sentIdea,
     dismissSentIdea: () => setSentIdea(null),
+    neighborhoods: {
+      options: neighborhoods.data ?? [],
+      isLoading: neighborhoods.isFetching,
+      isError: neighborhoods.isError,
+      retry: () => {
+        void neighborhoods.refetch();
+      },
+    },
     myIdeas: {
       ideas: myIdeas.data ?? [],
       isLoading: myIdeas.isPending && auth.status === 'authenticated',

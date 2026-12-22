@@ -17,6 +17,7 @@ it('segue o fluxo do documento de requisitos, na ordem e com os mesmos nomes', (
 const valida = {
   title: '  Wi-fi gratuito nos ônibus ',
   category: 'mobility',
+  residenceNeighborhood: 'Centro',
   problem: 'Passageiros ficam sem internet durante o trajeto.',
   solution: 'Instalar roteadores nos ônibus da frota municipal.',
   expectedBenefits: 'Inclusão digital no transporte público.',
@@ -35,7 +36,16 @@ it('pede todos os campos obrigatórios, inclusive a categoria', () => {
   expect(result.success).toBe(false);
   const fields = result.error!.issues.map((issue) => issue.path[0]);
   expect(new Set(fields)).toEqual(
-    new Set(['title', 'category', 'problem', 'solution', 'expectedBenefits', 'targetAudience', 'applicationArea'])
+    new Set([
+      'title',
+      'category',
+      'residenceNeighborhood',
+      'problem',
+      'solution',
+      'expectedBenefits',
+      'targetAudience',
+      'applicationArea',
+    ])
   );
 });
 
@@ -48,4 +58,11 @@ it('recusa categoria fora da lista e textos acima dos limites da API', () => {
 
 it('não aceita campo só com espaços', () => {
   expect(ideaSchema.safeParse({ ...valida, solution: '   ' }).success).toBe(false);
+});
+
+it('normaliza o bairro, aceita nomes fora das sugestões e rejeita vazio ou longo', () => {
+  const parsed = ideaSchema.parse({ ...valida, residenceNeighborhood: '  Bairro   Comunitário  ' });
+  expect(toCreateIdeaRequest(parsed).residenceNeighborhood).toBe('Bairro Comunitário');
+  expect(ideaSchema.safeParse({ ...valida, residenceNeighborhood: ' ' }).success).toBe(false);
+  expect(ideaSchema.safeParse({ ...valida, residenceNeighborhood: 'a'.repeat(121) }).success).toBe(false);
 });

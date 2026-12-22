@@ -73,7 +73,17 @@ async function main() {
       }
     }
     assert.equal((await source.query('SHOW TABLES')).length, 0);
+    const allMigrations = [...source.migrations];
+    source.migrations.splice(
+      0,
+      source.migrations.length,
+      ...allMigrations.filter(
+        (migration) =>
+          migration.name !== 'AddIdeaResidenceNeighborhood1798000000000',
+      ),
+    );
     await source.runMigrations();
+    source.migrations.splice(0, source.migrations.length, ...allMigrations);
     const { AppModule } = require(path.join(root, 'app.module'));
     const { User, Role } = require(
       path.join(root, 'users/entities/user.entity'),
@@ -105,6 +115,18 @@ async function main() {
         ),
       );
     }
+    // Uma proposta anterior à mudança deve sobreviver ao upgrade sem bairro inventado.
+    const legacy = await source.query(
+      "INSERT INTO ideas (title, category, problem, solution, expectedBenefits, targetAudience, applicationArea, authorId) VALUES ('Ideia anterior', 'other', 'Problema', 'Solução', 'Benefício', 'Público', 'Cidade', ?)",
+      [fixtures[0].id],
+    );
+    assert.equal((await source.runMigrations()).length, 1);
+    assert.equal(
+      (await ideas.findOneByOrFail({ id: legacy.insertId }))
+        .residenceNeighborhood,
+      null,
+    );
+    await ideas.delete(legacy.insertId);
     app = await NestFactory.create(AppModule, {
       logger: false,
       abortOnError: false,
@@ -136,6 +158,7 @@ async function main() {
     const payload = {
       title: 'Mobilidade 100% acessível',
       category: 'mobility',
+      residenceNeighborhood: '  BEQUIMA\u0303O  ',
       problem: 'Problema',
       solution: 'Solução',
       expectedBenefits: 'Benefícios',
@@ -145,6 +168,18 @@ async function main() {
     const created = await http('post', '', tokens[0]).send(payload).expect(201);
     const id = created.body.id;
     assert.equal(created.body.status, 'submitted');
+    assert.equal(created.body.residenceNeighborhood, 'Bequimão');
+    assert.equal(
+      (await ideas.findOneByOrFail({ id })).residenceNeighborhood,
+      'Bequimão',
+    );
+    const options = await http('get', '/neighborhoods', tokens[0]).expect(200);
+    assert.ok(options.body.includes('Bequimão'));
+    await request(app.getHttpServer())
+      .get('/api/ideas/neighborhoods')
+      .expect(401);
+    const { residenceNeighborhood: _bairro, ...withoutNeighborhood } = payload;
+    await http('post', '', tokens[0]).send(withoutNeighborhood).expect(400);
     assert.equal(await ideas.countBy({ id }), 1, 'Envio persiste sem SMTP.');
     for (const field of ['password', 'cpf', 'cnpj', 'role', 'tokenVersion'])
       assert.equal(field in created.body.author, false);
@@ -186,8 +221,8 @@ async function main() {
     );
     assert.equal(byEmail.body.total, 1);
     assert.equal(byEmail.body.items[0].author.id, fixtures[1].id);
-    const legacy = await http('get', '').expect(200);
-    assert.ok(Array.isArray(legacy.body));
+    const legacyList = await http('get', '').expect(200);
+    assert.ok(Array.isArray(legacyList.body));
     const results = await Promise.all(
       [2, 3].map((index) =>
         http('patch', `/${id}/status`, tokens[index]).send({
@@ -202,6 +237,7 @@ async function main() {
     const actual = await ideas.findOneByOrFail({ id });
     const detail = await http('get', `/admin/${id}`).expect(200);
     assert.equal(detail.body.status, actual.status);
+    assert.equal(detail.body.residenceNeighborhood, 'Bequimão');
     assert.equal(detail.body.reviews.length, 1);
     assert.ok(detail.body.reviews[0].reviewerName);
     for (const url of ['/mine', `/${id}`, '']) {
@@ -215,9 +251,13 @@ async function main() {
         false,
       );
       assert.equal(JSON.stringify(read.body).includes('reviews'), false);
+      const own = Array.isArray(read.body)
+        ? read.body.find((item) => item.id === id)
+        : read.body;
+      assert.equal(own.residenceNeighborhood, 'Bequimão');
     }
     await http('patch', `/${id}`, tokens[0])
-      .send({ title: 'Tarde' })
+      .send({ title: 'Tarde', residenceNeighborhood: 'Centro' })
       .expect(409);
     await http('patch', `/${id}/status`)
       .send({
@@ -263,8 +303,15 @@ async function main() {
       .expect(200);
     await http('delete', `/${id}`, tokens[0]).expect(409);
     await http('patch', `/${id}`, tokens[0])
-      .send({ title: 'Reaberta pelo admin' })
+      .send({
+        title: 'Reaberta pelo admin',
+        residenceNeighborhood: '  Novo   Bairro Comunitário ',
+      })
       .expect(200);
+    assert.equal(
+      (await ideas.findOneByOrFail({ id })).residenceNeighborhood,
+      'Novo Bairro Comunitário',
+    );
     const fresh = await http('post', '', tokens[0]).send(payload).expect(201);
     await http('delete', `/${fresh.body.id}`, tokens[0]).expect(200);
     await http('patch', `/${id}/status`, tokens[3])
@@ -291,14 +338,28 @@ async function main() {
     // Migration reversível, reaplicável e sem alterações pendentes de schema.
     await source.undoLastMigration();
     assert.equal(
-      (await source.query("SHOW TABLES LIKE 'idea_reviews'")).length,
+      (
+        await source.query(
+          "SHOW COLUMNS FROM ideas LIKE 'residenceNeighborhood'",
+        )
+      ).length,
       0,
+    );
+    assert.equal(
+      (await source.query("SHOW TABLES LIKE 'idea_reviews'")).length,
+      1,
+      'Reverter o bairro preserva as análises.',
     );
     assert.equal((await source.runMigrations()).length, 1);
     assert.equal((await source.runMigrations()).length, 0);
+    assert.equal(
+      (await ideas.findOneByOrFail({ id })).residenceNeighborhood,
+      null,
+    );
     const schema = await source.driver.createSchemaBuilder().log();
-    const reviewChanges = schema.upQueries.filter((query) =>
-      query.query.includes('idea_reviews'),
+    const reviewChanges = schema.upQueries.filter(
+      (query) =>
+        query.query.includes('idea_reviews') || query.query.includes('`ideas`'),
     );
     assert.deepEqual(reviewChanges, []);
     console.log(

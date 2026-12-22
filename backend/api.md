@@ -780,6 +780,7 @@ O login aceita cinco tentativas por minuto por IP. Se aparecer `429`, espere um 
 {
   "title": "Wi-fi gratuito nos ônibus",
   "category": "mobility",
+  "residenceNeighborhood": "Centro",
   "problem": "Passageiros ficam sem acesso à internet durante o trajeto.",
   "solution": "Instalar roteadores nos ônibus da frota municipal.",
   "expectedBenefits": "Inclusão digital e melhor experiência no transporte público.",
@@ -827,6 +828,7 @@ O login aceita cinco tentativas por minuto por IP. Se aparecer `429`, espere um 
 | `id` | — | gerado automaticamente |
 | `title` | sim | texto não vazio, até 150 caracteres |
 | `category` | sim | uma das categorias da tabela abaixo |
+| `residenceNeighborhood` | sim | bairro de moradia no envio, até 120 caracteres; `null` em ideias anteriores à coleta |
 | `problem` | sim | problema identificado; texto não vazio, até 5000 caracteres |
 | `solution` | sim | solução proposta; texto não vazio, até 5000 caracteres |
 | `expectedBenefits` | sim | benefícios esperados; texto não vazio, até 5000 caracteres |
@@ -874,6 +876,7 @@ token inválido → `401`.
 | ------ | ---- | ------ | ------- |
 | POST | `/api/ideas` | qualquer usuário logado | `201` com a ideia e o autor |
 | GET | `/api/ideas/mine` | usuário logado (somente as próprias) | `200` com uma lista |
+| GET | `/api/ideas/neighborhoods` | qualquer usuário logado | `200` com sugestões de bairros/localidades |
 | GET | `/api/ideas` | admin; filtros opcionais `?category=` e `?status=` | `200` com uma lista |
 | GET | `/api/ideas/admin` | admin; busca, categoria, etapa e paginação | `200` com `{ items, total, page, limit }` |
 | GET | `/api/ideas/admin/:id` | admin | `200` com a ideia, proponente e histórico interno |

@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { IdeaCategory } from '../entities/idea.entity';
+import { normalizeResidenceNeighborhood } from '../idea-neighborhoods';
 
 function trimText({ value }: { value: unknown }): unknown {
   return typeof value === 'string' ? value.trim() : value;
@@ -20,6 +21,16 @@ export class CreateIdeaDto {
     message: `A categoria deve ser uma das seguintes: ${Object.values(IdeaCategory).join(', ')}.`,
   })
   category: IdeaCategory;
+
+  @Transform(({ value }: { value: unknown }) =>
+    normalizeResidenceNeighborhood(value),
+  )
+  @IsString({ message: 'O bairro de moradia deve ser um texto.' })
+  @IsNotEmpty({ message: 'Informe o bairro de moradia.' })
+  @MaxLength(120, {
+    message: 'O bairro de moradia deve ter no máximo 120 caracteres.',
+  })
+  residenceNeighborhood: string;
 
   @Transform(trimText)
   @IsString({ message: 'O problema identificado deve ser um texto.' })

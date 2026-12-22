@@ -180,6 +180,7 @@ function IdeaDetail({
       <dl className="mt-3 grid gap-4 rounded-xl bg-semispe-surface p-4 sm:grid-cols-2">
         <Field label="Nome">{idea.author?.name ?? 'Não informado'}</Field>
         <Field label="Instituição">{idea.author?.institution || 'Não informada'}</Field>
+        <Field label="Bairro de moradia no envio">{idea.residenceNeighborhood || 'Não informado'}</Field>
         <Field label="E-mail">{idea.author?.email ?? 'Não informado'}</Field>
         <Field label="Telefone">
           {idea.author?.phone ? formatPhone(idea.author.phone) : 'Não informado'}

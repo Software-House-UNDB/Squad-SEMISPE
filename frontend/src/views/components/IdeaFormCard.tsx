@@ -95,7 +95,7 @@ function AccountSummary({ account }: { account: UserAccount }) {
 }
 
 export interface IdeaFormCardProps {
-  vm: Pick<BancoIdeiasViewModel, 'form' | 'submit' | 'submitError' | 'sentIdea' | 'dismissSentIdea'>;
+  vm: Pick<BancoIdeiasViewModel, 'form' | 'submit' | 'submitError' | 'sentIdea' | 'dismissSentIdea' | 'neighborhoods'>;
   account: UserAccount;
 }
 
@@ -168,6 +168,41 @@ export function IdeaFormCard({ vm, account }: IdeaFormCardProps) {
       <fieldset disabled={isSubmitting} className="mt-8">
         <legend className="text-base font-black">Informações da ideia</legend>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field
+            name="residenceNeighborhood"
+            label="Bairro de moradia"
+            hint="Escolha uma sugestão ou digite seu bairro. Informe onde você mora, não onde a ideia será aplicada. Essa informação ajudará a mapear a participação por bairro."
+            error={errors.residenceNeighborhood?.message}
+            className="sm:col-span-2"
+          >
+            {(describedBy) => (
+              <>
+                <input
+                  {...field('residenceNeighborhood', describedBy)}
+                  list="idea-neighborhood-options"
+                  autoComplete="address-level3"
+                  maxLength={120}
+                  placeholder="Comece a digitar o nome do bairro"
+                />
+                <datalist id="idea-neighborhood-options">
+                  {vm.neighborhoods.options.map((name) => <option key={name} value={name} />)}
+                </datalist>
+                {vm.neighborhoods.isLoading && (
+                  <p role="status" className="mt-2 text-xs text-semispe-blue-dark/65">
+                    Carregando sugestões de bairros…
+                  </p>
+                )}
+                {vm.neighborhoods.isError && (
+                  <p className="mt-2 text-xs text-semispe-blue-dark/65">
+                    As sugestões estão indisponíveis. Você pode digitar seu bairro e enviar normalmente.{' '}
+                    <button type="button" className="font-bold underline" onClick={vm.neighborhoods.retry}>
+                      Tentar carregar sugestões
+                    </button>
+                  </p>
+                )}
+              </>
+            )}
+          </Field>
           <Field name="title" label="Título da ideia" error={errors.title?.message} className="sm:col-span-2">
             {(describedBy) => (
               <input {...field('title', describedBy)} maxLength={150} placeholder="Ex.: Wi-fi gratuito nos ônibus" />

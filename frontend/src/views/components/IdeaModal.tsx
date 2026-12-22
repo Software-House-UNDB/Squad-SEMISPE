@@ -134,6 +134,7 @@ export function IdeaModal({ idea, onClose }: IdeaModalProps) {
             Informações da ideia
           </h3>
           <dl className="mt-3 grid gap-4 rounded-xl bg-semispe-surface p-4 sm:p-5">
+            <IdeaField label="Bairro de moradia no envio" text={idea.residenceNeighborhood || 'Não informado'} />
             <IdeaField label="Problema identificado" text={idea.problem} />
             <IdeaField label="Solução proposta" text={idea.solution} />
             <IdeaField label="Benefícios esperados" text={idea.expectedBenefits} />
