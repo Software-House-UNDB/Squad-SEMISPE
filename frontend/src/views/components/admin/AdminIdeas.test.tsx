@@ -22,6 +22,7 @@ const idea: AdminIdea = {
   expectedBenefits: 'Mais inclusão',
   targetAudience: 'Moradores',
   applicationArea: 'São Luís',
+  residenceNeighborhood: 'Centro',
   createdAt: '2026-12-01T12:00:00.000Z',
   updatedAt: '2026-12-01T12:00:00.000Z',
   author: {
@@ -75,9 +76,16 @@ describe('gestão do Banco de ideias', () => {
     expect(panel.getByText('maria@example.com')).toBeTruthy();
     expect(panel.getByText('Solução proposta pela comunidade')).toBeTruthy();
     expect(panel.getByText('Mais inclusão')).toBeTruthy();
+    expect(panel.getByText('Centro')).toBeTruthy();
     expect(panel.queryByDisplayValue(idea.title)).toBeNull();
     expect(panel.getByText('Esta ideia ainda não possui análises registradas.')).toBeTruthy();
     expect(panel.getByRole('button', { name: 'Revisar atualização' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('mantém a consulta de ideias antigas sem bairro', async () => {
+    vi.mocked(fetchAdminIdea).mockResolvedValue({ ...idea, residenceNeighborhood: null });
+    show();
+    expect(within(await detail()).getByText('Não informado')).toBeTruthy();
   });
 
   it('só envia após confirmar e atualiza a etapa, a lista e o acompanhamento público', async () => {

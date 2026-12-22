@@ -25,6 +25,7 @@ import { UpdateIdeaDto } from './dto/update-idea.dto';
 import { IdeaCategory, IdeaStatus } from './entities/idea.entity';
 import { IdeasService } from './ideas.service';
 import { ListAdminIdeasQueryDto } from './dto/list-admin-ideas-query.dto';
+import { IDEA_NEIGHBORHOODS } from './idea-neighborhoods';
 
 interface AuthenticatedRequest {
   user: AuthenticatedUser;
@@ -52,6 +53,11 @@ export class IdeasController {
   @Post()
   create(@Body() dto: CreateIdeaDto, @Req() req: AuthenticatedRequest) {
     return this.ideasService.create(dto, req.user.userId);
+  }
+
+  @Get('neighborhoods')
+  neighborhoods() {
+    return IDEA_NEIGHBORHOODS;
   }
 
   // Declarada antes de ':id' para "mine" não ser lido como id.

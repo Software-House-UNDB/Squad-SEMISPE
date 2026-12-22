@@ -94,6 +94,7 @@ describe('IdeasService (regras de dono e de status)', () => {
         expectedBenefits: 'b',
         targetAudience: 't',
         applicationArea: 'a',
+        residenceNeighborhood: 'Centro',
       },
       author.userId,
     );

@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -43,6 +44,11 @@ export class Idea {
 
   @Column({ type: 'enum', enum: IdeaCategory })
   category: IdeaCategory;
+
+  // Fotografia do bairro informado no envio, independente do cadastro da conta.
+  @Index('IDX_ideas_residenceNeighborhood')
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  residenceNeighborhood: string | null;
 
   @Column({ type: 'text' })
   problem: string;

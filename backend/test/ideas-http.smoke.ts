@@ -92,6 +92,7 @@ async function main(): Promise<void> {
     const payload = {
       title: `Ideia de teste ${suffix}`,
       category: 'mobility',
+      residenceNeighborhood: 'Centro',
       problem: 'Problema de teste.',
       solution: 'Solução de teste.',
       expectedBenefits: 'Benefícios de teste.',

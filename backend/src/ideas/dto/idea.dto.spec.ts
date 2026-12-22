@@ -14,6 +14,7 @@ describe('Idea DTOs (ValidationPipe)', () => {
   const validIdea = {
     title: 'Ônibus com wi-fi',
     category: IdeaCategory.MOBILITY,
+    residenceNeighborhood: 'Centro',
     problem: 'Passageiros sem acesso à internet no trajeto.',
     solution: 'Instalar roteadores nos ônibus municipais.',
     expectedBenefits: 'Inclusão digital no transporte.',
@@ -64,6 +65,9 @@ describe('Idea DTOs (ValidationPipe)', () => {
     ['título longo', { title: 'a'.repeat(151) }],
     ['título numérico', { title: 123 }],
     ['categoria inexistente', { category: 'esportes' }],
+    ['bairro vazio', { residenceNeighborhood: '   ' }],
+    ['bairro longo', { residenceNeighborhood: 'a'.repeat(121) }],
+    ['bairro numérico', { residenceNeighborhood: 123 }],
     ['problema em branco', { problem: '   ' }],
     ['solução longa demais', { solution: 'a'.repeat(5001) }],
     ['público-alvo longo', { targetAudience: 'a'.repeat(256) }],
@@ -89,6 +93,24 @@ describe('Idea DTOs (ValidationPipe)', () => {
   it('aceita edição parcial sem preencher os outros campos', async () => {
     expect(await update({ title: 'Novo título' })).toEqual({
       title: 'Novo título',
+    });
+  });
+
+  it('padroniza nomes conhecidos, acentos e espaços, permitindo localidades ausentes', async () => {
+    expect(
+      await create({
+        ...validIdea,
+        residenceNeighborhood: '  BEQUIMA\u0303O  ',
+      }),
+    ).toMatchObject({ residenceNeighborhood: 'Bequimão' });
+    expect(
+      await create({
+        ...validIdea,
+        residenceNeighborhood: '  Novo   Bairro Comunitário  ',
+      }),
+    ).toMatchObject({ residenceNeighborhood: 'Novo Bairro Comunitário' });
+    expect(await update({ residenceNeighborhood: '  centro ' })).toEqual({
+      residenceNeighborhood: 'Centro',
     });
   });
 

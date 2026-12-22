@@ -53,6 +53,7 @@ const SELECT_WITH_AUTHOR: FindOptionsSelect<Idea> = {
   id: true,
   title: true,
   category: true,
+  residenceNeighborhood: true,
   problem: true,
   solution: true,
   expectedBenefits: true,

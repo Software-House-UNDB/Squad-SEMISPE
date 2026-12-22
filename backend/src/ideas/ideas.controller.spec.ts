@@ -22,6 +22,7 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
   const payload = {
     title: 'Ônibus com wi-fi',
     category: IdeaCategory.MOBILITY,
+    residenceNeighborhood: 'Centro',
     problem: 'Sem internet no trajeto.',
     solution: 'Roteadores nos ônibus.',
     expectedBenefits: 'Inclusão digital.',
@@ -121,6 +122,7 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
   it.each([
     ['post', '/api/ideas'],
     ['get', '/api/ideas/mine'],
+    ['get', '/api/ideas/neighborhoods'],
     ['get', '/api/ideas'],
     ['get', '/api/ideas/admin'],
     ['get', '/api/ideas/admin/10'],
@@ -139,6 +141,30 @@ describe('IdeasController (HTTP, validação e permissões)', () => {
       .send(payload)
       .expect(201);
     expect(service.create).toHaveBeenCalledWith(payload, USER_ID);
+  });
+
+  it('oferece sugestões aos usuários logados sem interpretar neighborhoods como id', async () => {
+    const response = await http()
+      .get('/api/ideas/neighborhoods')
+      .set(auth(userToken))
+      .expect(200);
+    expect(response.body).toEqual(
+      expect.arrayContaining(['Centro', 'Bequimão', 'Turu']),
+    );
+    const neighborhoods = response.body as string[];
+    expect(new Set(neighborhoods).size).toBe(neighborhoods.length);
+    expect(service.findOne).not.toHaveBeenCalled();
+  });
+
+  it('exige bairro no novo envio sem chamar o serviço', async () => {
+    const withoutNeighborhood: Record<string, unknown> = { ...payload };
+    delete withoutNeighborhood.residenceNeighborhood;
+    await http()
+      .post('/api/ideas')
+      .set(auth(userToken))
+      .send(withoutNeighborhood)
+      .expect(400);
+    expect(service.create).not.toHaveBeenCalled();
   });
 
   it('rejeita authorId e status enviados pelo cliente', async () => {

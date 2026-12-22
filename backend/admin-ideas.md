@@ -1,7 +1,7 @@
 # Gestão do Banco de ideias
 
-O envio público continua em `/banco-de-ideias`, com os mesmos campos e login
-obrigatório. A proposta é persistida em `ideas` no MySQL. Nenhum e-mail é enviado;
+O envio público continua em `/banco-de-ideias`, com login obrigatório e o campo
+**Bairro de moradia** nas novas propostas. A proposta é persistida em `ideas` no MySQL. Nenhum e-mail é enviado;
 não é necessário configurar SMTP ou destinatário para este módulo.
 
 ## Uso no painel
@@ -71,6 +71,41 @@ registrada agora retorna 409, inclusive para admin, para preservar o histórico.
 Ideias sem histórico continuam seguindo as permissões anteriores de exclusão.
 A tela de gestão não oferece exclusão nem alteração dos textos enviados.
 
+## Bairro de moradia e futuro mapa
+
+Novos envios exigem `residenceNeighborhood`: texto não vazio com até 120 caracteres.
+O campo registra o bairro de moradia declarado no momento do envio; é independente
+da área onde a ideia será aplicada e não modifica o cadastro da conta. Aparece
+nos detalhes de **Minhas ideias** e no painel administrativo.
+
+`GET /api/ideas/neighborhoods` exige login e devolve um array com sugestões em
+ordem alfabética. O formulário permite escolher uma sugestão ou digitar um bairro
+ausente. Se as sugestões não carregarem, o preenchimento e o envio continuam
+disponíveis. A API normaliza Unicode, espaços e nomes conhecidos, incluindo
+variações de maiúsculas e acentos; localidades ausentes não são rejeitadas.
+
+As 326 sugestões únicas foram extraídas do atributo `Bairro` da base
+`Bairros_SaoLuisMA.zip`, referência 2019, atribuída ao INCID pelo
+[catálogo Forest-GIS](https://forest-gis.com/gis-resources/bairros-de-sao-luis-maranhao-fonte-incid-prefeitura-de-sao-luis/).
+Os nomes da fonte são preservados e incluem bairros/localidades. A lista é uma
+referência de preenchimento, sem garantia de cadastro completo ou atual. Nenhuma
+geometria do arquivo foi incorporada. A Prefeitura explica as bases territoriais
+usadas em [São Luís em Dados](https://www.saoluis.ma.gov.br/sao-luis-em-dados---2010-e-2022/).
+
+A migration `1798000000000-AddIdeaResidenceNeighborhood` acrescenta uma coluna
+nullable e um índice para consultas futuras por bairro. Ideias anteriores ficam
+com `null`, exibido como **Não informado**; não há preenchimento retroativo nem
+alteração de dados existentes. No novo POST o campo é obrigatório. Na edição
+parcial continua opcional, mas não aceita vazio ou nulo quando enviado; seguem
+valendo a autoria e a trava depois que a avaliação começa.
+
+Antes de implementar o mapa, validar com a equipe do Parque a base territorial
+atual e o vínculo entre os nomes declarados e suas geometrias. Nomes ausentes ou
+ambíguos precisam de conciliação; `null` representa informação não coletada.
+Esta entrega não geocodifica endereços, não coleta coordenadas e não publica
+dados pessoais ou um endpoint de mapa. Publicar backend e frontend juntos para
+que o novo formulário e a validação obrigatória fiquem disponíveis na mesma versão.
+
 ## Banco e implantação
 
 A migration `1797900000000-CreateIdeaReviews` cria `idea_reviews`, com vínculo
@@ -94,5 +129,5 @@ serviço de e-mail ou variável de ambiente adicional.
 - Em `frontend`: `npm test`, `npm run build` e `npm run lint`. Os testes da tela
   cobrem detalhes, filtros, confirmação, atualização, conflito, falhas e sessão expirada.
 
-Mapas de engajamento, bairro do proponente, nuvem de ideias, anexos e notificações
+Mapas de engajamento, nuvem de ideias, anexos e notificações
 por e-mail não fazem parte desta entrega.
