@@ -1,6 +1,11 @@
 import { apiClient } from "./api";
 import { DEFAULT_EVENT_HIGHLIGHTS } from "../data/events";
-import type { EventFilters, ParkEvent } from "../models/event.model";
+import {
+  EVENT_CATEGORY_ACCENTS,
+  sanitizeEventImageUrl,
+  type EventFilters,
+  type ParkEvent,
+} from "../models/event.model";
 
 export const EVENT_CATEGORY_LABELS = {
   hackathon: "Hackathon",
@@ -48,10 +53,11 @@ export function toParkEvent(event: EventResponse): ParkEvent {
   const original = DEFAULT_EVENT_HIGHLIGHTS.find(
     (item) => item.id === event.slug,
   );
+  const category = EVENT_CATEGORY_LABELS[event.category];
   return {
     id: event.slug,
     title: event.title,
-    category: EVENT_CATEGORY_LABELS[event.category],
+    category,
     date:
       event.startsOn === event.endsOn
         ? dateLabel(event.startsOn)
@@ -62,9 +68,12 @@ export function toParkEvent(event: EventResponse): ParkEvent {
     description: event.description,
     program: event.program,
     speakers: event.speakers,
-    image: event.imageUrl ?? original?.image,
+    image: sanitizeEventImageUrl(event.imageUrl) ?? original?.image,
     imageAlt: event.imageAlt ?? original?.imageAlt ?? event.title,
-    accent: original?.accent ?? DEFAULT_EVENT_HIGHLIGHTS[0].accent,
+    accent:
+      original?.accent ??
+      EVENT_CATEGORY_ACCENTS[category] ??
+      DEFAULT_EVENT_HIGHLIGHTS[0].accent,
   };
 }
 export async function fetchEvents(

@@ -184,3 +184,15 @@ it('mostra falha da API e permite tentar novamente sem apresentar eventos locais
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
   await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(5));
 });
+it('alterna entre visualização em lista e grade pelos botões de ícone', async () => {
+  setup();
+  await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(5));
+  const listBtn = screen.getByRole('button', { name: 'Visualização em lista' });
+  const gridBtn = screen.getByRole('button', { name: 'Visualização em grade' });
+  expect(listBtn.getAttribute('aria-pressed')).toBe('true');
+  expect(gridBtn.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(gridBtn);
+  expect(listBtn.getAttribute('aria-pressed')).toBe('false');
+  expect(gridBtn.getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getAllByRole('article')).toHaveLength(5);
+});
