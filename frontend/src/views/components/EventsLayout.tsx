@@ -11,7 +11,7 @@ export function EventsLayout({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="flex min-h-svh flex-col bg-semispe-surface font-sans text-semispe-blue-dark">
+    <div className="flex min-h-svh flex-col bg-white font-sans text-semispe-blue-dark selection:bg-semispe-yellow selection:text-semispe-dark">
       <Navbar
         navItems={vm.navItems}
         activeSection={vm.activeSection}

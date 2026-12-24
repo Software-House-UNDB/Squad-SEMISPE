@@ -1,35 +1,76 @@
-import { CalendarDays, Search } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import {
+  ArrowDown,
+  CalendarDays,
+  LayoutGrid,
+  List,
+  Search,
+} from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import graphicTriangulos from '../../assets/graphics/graphic-brand-triangles.svg';
+import photoAuditorio from '../../assets/photos/eventos/forum-cidades-digitais-plateia.webp';
 import { EVENT_CATALOG } from '../../data/events';
 import { EVENT_CATEGORIES, type EventPeriod } from '../../models/event.model';
+import { MAIN_NAV_ITEMS } from '../../models/navigation.model';
 import { useEventosViewModel } from '../../viewmodels/useEventosViewModel';
-import { EventsLayout } from '../components/EventsLayout';
+import { EstruturaCallout } from '../components/EstruturaCallout';
 import { EventCard } from '../components/EventCard';
-import { fieldClass, secondaryButtonClass } from '../components/ui/formStyles';
+import { EventsLayout } from '../components/EventsLayout';
+import { BrandStripe } from '../components/ui/BrandStripe';
+import { SectionPill } from '../components/ui/SectionPill';
+import { secondaryButtonClass } from '../components/ui/formStyles';
+
+const EVENTOS_SECTION = MAIN_NAV_ITEMS.find((item) => item.id === 'eventos')!;
+const ESTRUTURA_SECTION = MAIN_NAV_ITEMS.find(
+  (item) => item.id === 'estrutura',
+)!;
+
+const EVENTS_ESTRUTURA_CALLOUT = {
+  title: 'Seu próximo encontro pode ser aqui.',
+  text: 'Conheça os espaços do Parque no Trapiche Santo Ângelo para reuniões, eventos e atividades do ecossistema de inovação.',
+  photo: {
+    src: photoAuditorio,
+    alt: 'Plateia reunida no espaço de eventos do Parque Tecnológico de São Luís durante o Fórum de Cidades Digitais e Inteligentes',
+  },
+};
+
+const filterFieldClass =
+  'w-full min-w-0 rounded-xl bg-white px-4 py-3 text-sm text-semispe-blue-dark placeholder:text-semispe-blue-dark/45 ring-1 ring-semispe-blue-dark/15 transition-shadow focus:outline-none focus:ring-2 focus:ring-semispe-blue-dark';
 
 export function EventosPage() {
   const vm = useEventosViewModel();
   const { search } = useLocation();
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+
   const periods: { value: EventPeriod; label: string }[] = [
     { value: 'all', label: 'Todos os eventos' },
     { value: 'upcoming', label: 'Próximos eventos' },
     { value: 'past', label: 'Eventos passados' },
   ];
+
+  const featured = EVENT_CATALOG[0];
+
   return (
     <EventsLayout>
-      <header className="overflow-hidden border-b border-semispe-blue-dark/10 bg-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-14">
-          <div>
-            <p className="text-sm font-black uppercase tracking-[0.18em] text-semispe-teal">
-              Agenda do Parque
-            </p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
+      {/* Hero institucional escuro com foto à frente e triângulos da marca atrás */}
+      <header className="relative overflow-hidden bg-semispe-navy text-white">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 pt-10 pb-14 sm:px-6 lg:grid-cols-12 lg:gap-14 lg:px-8 lg:pt-16 lg:pb-20">
+          <div
+            className="lg:col-span-6"
+            style={{ animation: 'fadeInUp 0.7s ease-out both' }}
+          >
+            <SectionPill
+              label={EVENTOS_SECTION.label}
+              accent={EVENTOS_SECTION.accent}
+              tone="dark"
+            />
+            <h1 className="mt-5 text-4xl font-black tracking-tight leading-[1.08] sm:text-5xl lg:text-6xl">
               Eventos
             </h1>
-            <p className="mt-5 max-w-xl text-xl font-bold leading-relaxed">
+            <p className="mt-5 max-w-xl text-xl font-bold leading-relaxed text-white/95">
               Encontros que conectam pessoas e transformam ideias.
             </p>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-semispe-blue-dark/75">
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-semispe-gelo">
               Explore os eventos do Parque Tecnológico de São Luís. Hackathons,
               workshops, cursos e experiências para compartilhar conhecimento e
               fortalecer a inovação.
@@ -37,84 +78,126 @@ export function EventosPage() {
             <button
               type="button"
               onClick={() =>
-                document
-                  .getElementById('agenda-eventos')
-                  ?.scrollIntoView({
-                    behavior: window.matchMedia(
-                      '(prefers-reduced-motion: reduce)',
-                    ).matches
-                      ? 'instant'
-                      : 'smooth',
-                  })
+                document.getElementById('agenda-eventos')?.scrollIntoView({
+                  behavior: window.matchMedia(
+                    '(prefers-reduced-motion: reduce)',
+                  ).matches
+                    ? 'instant'
+                    : 'smooth',
+                })
               }
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-semispe-blue-dark px-5 py-3 text-sm font-black text-white hover:bg-semispe-blue focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-semispe-blue"
+              className="mt-7 inline-flex cursor-pointer items-center gap-2.5 rounded-xl bg-semispe-yellow px-6 py-3.5 text-sm font-black tracking-wider uppercase text-semispe-navy shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5 hover:bg-semispe-yellow-light focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-semispe-yellow"
             >
-              <CalendarDays className="h-5 w-5" aria-hidden="true" />
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
               Explorar eventos
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-          <figure className="relative overflow-hidden rounded-3xl bg-semispe-blue-dark">
-            <img
-              src={EVENT_CATALOG[0].image}
-              alt={EVENT_CATALOG[0].imageAlt}
-              className="aspect-[16/10] w-full object-cover"
-              fetchPriority="high"
-            />
-            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-semispe-blue-dark via-semispe-blue-dark/85 to-transparent px-6 pb-5 pt-12 text-white">
-              <span className="block text-xs font-bold uppercase tracking-widest text-semispe-yellow-light">
-                O Parque em movimento
-              </span>
-              <span className="mt-1 block text-lg font-black">
-                {EVENT_CATALOG[0].title}
+
+          <figure
+            className="lg:col-span-6"
+            style={{ animation: 'fadeInRight 0.8s ease-out 0.15s both' }}
+          >
+            <div className="relative mx-auto max-w-xl lg:max-w-none">
+              {/* Bloco translúcido deslocado atrás da foto para dar profundidade */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 z-0 translate-x-3 -translate-y-3 rounded-tl-[4.5rem] rounded-br-[4rem] bg-white/10 sm:translate-x-5 sm:-translate-y-5"
+              />
+              {/* Triângulos da marca atrás da foto */}
+              <img
+                src={graphicTriangulos}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-6 -left-5 z-0 h-24 w-24 select-none object-contain drop-shadow-md sm:-left-7 sm:h-28 sm:w-28"
+              />
+              {/* Foto em primeiro plano com elevação e zoom suave no hover (igual aos cards) */}
+              <div className="group relative z-10 aspect-[16/10] overflow-hidden rounded-tl-[4.5rem] rounded-br-[4rem] bg-semispe-blue-dark shadow-2xl shadow-black/35 transition duration-300 motion-safe:hover:-translate-y-1">
+                <img
+                  src={featured.image}
+                  alt={featured.imageAlt}
+                  className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+                  fetchPriority="high"
+                />
+              </div>
+            </div>
+            <figcaption className="mt-4 flex justify-end">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: EVENTOS_SECTION.accent.onDark }}
+                  aria-hidden="true"
+                />
+                {featured.title}
               </span>
             </figcaption>
           </figure>
         </div>
+        <BrandStripe className="h-1" />
       </header>
+
+      {/* Agenda editorial sobre fundo branco */}
       <section
         id="agenda-eventos"
         aria-labelledby="agenda-title"
-        className="scroll-mt-20 py-10 lg:py-14"
+        className="scroll-mt-20 bg-white py-12 lg:py-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 id="agenda-title" className="text-2xl font-black sm:text-3xl">
-                Explore a agenda
-              </h2>
-              <p className="mt-2 text-base text-semispe-blue-dark/75">
-                Acompanhe os próximos encontros e relembre o que já aconteceu.
-              </p>
-            </div>
+          <div>
+            <p className="text-[11px] font-black tracking-[0.2em] uppercase text-semispe-blue-dark/70">
+              Agenda do Parque
+            </p>
+            <h2
+              id="agenda-title"
+              className="mt-2 text-3xl font-black tracking-tight sm:text-4xl"
+            >
+              Explore a agenda
+            </h2>
+            <p className="mt-2 text-base text-semispe-blue-dark/75">
+              Acompanhe os próximos encontros e relembre o que já aconteceu.
+            </p>
           </div>
+
           <div
             role="group"
             aria-label="Filtrar eventos por período"
-            className="mt-6 flex flex-wrap gap-2"
+            className="mt-7 flex flex-wrap gap-2"
           >
-            {periods.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={vm.filters.period === value}
-                onClick={() => vm.changeFilters({ period: value })}
-                className={`rounded-full px-4 py-2.5 text-sm font-bold ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-semispe-blue ${vm.filters.period === value ? 'bg-semispe-blue-dark text-white ring-semispe-blue-dark' : 'bg-white ring-semispe-blue-dark/15 hover:ring-semispe-blue-dark/40'}`}
-              >
-                {label}
-                <span
-                  className={`ml-2 ${vm.filters.period === value ? 'text-white/75' : 'text-semispe-blue-dark/60'}`}
+            {periods.map(({ value, label }) => {
+              const active = vm.filters.period === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => vm.changeFilters({ period: value })}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-semispe-blue ${
+                    active
+                      ? 'bg-semispe-blue-dark text-white ring-semispe-blue-dark'
+                      : 'bg-white text-semispe-blue-dark ring-semispe-blue-dark/15 hover:ring-semispe-blue-dark/40'
+                  }`}
                 >
-                  {vm.counts?.[value] ?? '—'}
-                </span>
-              </button>
-            ))}
+                  {label}
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-black ${
+                      active
+                        ? 'bg-white/15 text-white'
+                        : 'bg-semispe-areia text-semispe-blue-dark/70'
+                    }`}
+                  >
+                    {vm.counts?.[value] ?? '—'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div className="mt-5 grid gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-semispe-blue-dark/10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
+
+          <div className="mt-5 grid gap-4 rounded-2xl bg-semispe-areia p-5 ring-1 ring-semispe-blue-dark/10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
             <label className="min-w-0 text-sm font-bold">
               Buscar evento
               <span className="relative mt-2 block">
                 <Search
-                  className="absolute left-3 top-3.5 h-4 w-4"
+                  className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-semispe-blue-dark/55"
                   aria-hidden="true"
                 />
                 <input
@@ -123,7 +206,7 @@ export function EventosPage() {
                   value={vm.filters.search}
                   onChange={(e) => vm.changeFilters({ search: e.target.value })}
                   placeholder="Nome, tema ou local"
-                  className={`${fieldClass} pl-10`}
+                  className={`${filterFieldClass} pl-10`}
                 />
               </span>
             </label>
@@ -132,7 +215,7 @@ export function EventosPage() {
               <select
                 value={vm.filters.category}
                 onChange={(e) => vm.changeFilters({ category: e.target.value })}
-                className={`${fieldClass} mt-2`}
+                className={`${filterFieldClass} mt-2`}
               >
                 <option value="all">Todas as categorias</option>
                 {EVENT_CATEGORIES.map((category) => (
@@ -146,70 +229,123 @@ export function EventosPage() {
                 type="month"
                 value={vm.filters.month}
                 onChange={(e) => vm.changeFilters({ month: e.target.value })}
-                className={`${fieldClass} mt-2 min-w-0`}
+                className={`${filterFieldClass} mt-2 min-w-0`}
               />
             </label>
             <button
               type="button"
               onClick={vm.clearFilters}
-              className={`${secondaryButtonClass} self-end`}
+              className={`${secondaryButtonClass} self-end bg-white`}
             >
               Limpar filtros
             </button>
           </div>
+
           {vm.list.isPending ? (
-            <p role="status" className="mt-6 py-12 text-center">
+            <p role="status" className="mt-8 py-14 text-center text-base font-bold text-semispe-blue-dark/75">
               Carregando eventos…
             </p>
           ) : vm.list.isError ? (
             <div
               role="alert"
-              className="mt-6 rounded-2xl bg-white p-8 ring-1 ring-semispe-blue-dark/10"
+              className="mt-8 rounded-2xl bg-semispe-areia p-8 ring-1 ring-semispe-blue-dark/10"
             >
               <h3 className="text-xl font-black">
                 Não foi possível carregar os eventos
               </h3>
-              <p className="mt-3 text-base">
+              <p className="mt-3 text-base text-semispe-blue-dark/80">
                 Confira a conexão e tente novamente.
               </p>
               <button
                 type="button"
                 onClick={() => void vm.list.refetch()}
-                className={`${secondaryButtonClass} mt-5`}
+                className={`${secondaryButtonClass} mt-5 bg-white`}
               >
                 Tentar novamente
               </button>
             </div>
           ) : (
             <>
-              <p
-                role="status"
-                className="mt-6 text-sm text-semispe-blue-dark/75"
-              >
-                {vm.list.data?.total ?? 0}{' '}
-                {vm.list.data?.total === 1
-                  ? 'evento encontrado'
-                  : 'eventos encontrados'}
-              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
+                <p
+                  role="status"
+                  className="text-sm font-bold text-semispe-blue-dark/70"
+                >
+                  {vm.list.data?.total ?? 0}{' '}
+                  {vm.list.data?.total === 1
+                    ? 'evento encontrado'
+                    : 'eventos encontrados'}
+                </p>
+
+                {/* Alternador de ícones: Lista editorial / Grade */}
+                <div
+                  role="group"
+                  aria-label="Modo de visualização"
+                  className="inline-flex items-center gap-1 rounded-xl bg-semispe-areia p-1 ring-1 ring-semispe-blue-dark/10"
+                >
+                  <button
+                    type="button"
+                    aria-label="Visualização em lista"
+                    title="Visualização em lista"
+                    aria-pressed={viewMode === 'list'}
+                    onClick={() => setViewMode('list')}
+                    className={`inline-flex cursor-pointer items-center justify-center rounded-lg p-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-semispe-blue ${
+                      viewMode === 'list'
+                        ? 'bg-semispe-blue-dark text-white shadow-sm'
+                        : 'text-semispe-blue-dark/70 hover:bg-white hover:text-semispe-blue-dark'
+                    }`}
+                  >
+                    <List className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Visualização em grade"
+                    title="Visualização em grade"
+                    aria-pressed={viewMode === 'grid'}
+                    onClick={() => setViewMode('grid')}
+                    className={`inline-flex cursor-pointer items-center justify-center rounded-lg p-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-semispe-blue ${
+                      viewMode === 'grid'
+                        ? 'bg-semispe-blue-dark text-white shadow-sm'
+                        : 'text-semispe-blue-dark/70 hover:bg-white hover:text-semispe-blue-dark'
+                    }`}
+                  >
+                    <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
               {vm.events.length ? (
-                <ul className="mt-4 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                <ul
+                  className={
+                    viewMode === 'list'
+                      ? 'mt-4 divide-y divide-semispe-blue-dark/10 border-y border-semispe-blue-dark/10'
+                      : 'mt-6 grid gap-8 md:grid-cols-2 xl:grid-cols-3'
+                  }
+                >
                   {vm.events.map((event) => (
                     <li key={event.id}>
                       <EventCard
                         event={event}
                         today={vm.today}
                         search={search}
+                        layout={viewMode}
                       />
                     </li>
                   ))}
                 </ul>
               ) : (
-                <div className="mt-4 rounded-2xl border border-dashed border-semispe-blue-dark/25 bg-white px-6 py-14 text-center">
-                  <CalendarDays
-                    className="mx-auto h-10 w-10 text-semispe-blue-dark/50"
+                <div className="mt-5 rounded-2xl border border-dashed border-semispe-blue-dark/25 bg-semispe-areia px-6 py-14 text-center">
+                  <span
+                    className="mx-auto grid h-14 w-14 place-items-center rounded-2xl"
+                    style={{
+                      background: EVENTOS_SECTION.accent.tint,
+                      color: EVENTOS_SECTION.accent.onLight,
+                    }}
                     aria-hidden="true"
-                  />
-                  <h3 className="mt-4 text-xl font-black">
+                  >
+                    <CalendarDays className="h-7 w-7" />
+                  </span>
+                  <h3 className="mt-5 text-xl font-black">
                     {vm.filters.period === 'upcoming' &&
                     vm.counts?.upcoming === 0
                       ? 'Novos encontros vêm por aí'
@@ -224,18 +360,19 @@ export function EventosPage() {
                   <button
                     type="button"
                     onClick={vm.clearFilters}
-                    className={`${secondaryButtonClass} mt-5`}
+                    className={`${secondaryButtonClass} mt-6 bg-white`}
                   >
                     Ver todos os eventos
                   </button>
                 </div>
               )}
+
               {vm.pageCount > 1 && (
                 <nav
                   aria-label="Paginação de eventos"
-                  className="mt-8 flex flex-wrap items-center justify-between gap-4"
+                  className="mt-10 flex flex-wrap items-center justify-between gap-4"
                 >
-                  <p className="text-sm">
+                  <p className="text-sm font-bold text-semispe-blue-dark/75">
                     Página {vm.page} de {vm.pageCount}
                   </p>
                   <div className="flex gap-3">
@@ -260,25 +397,15 @@ export function EventosPage() {
               )}
             </>
           )}
-          <aside className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-semispe-blue-dark p-6 text-white sm:p-8">
-            <div>
-              <h2 className="text-xl font-black">
-                Seu próximo encontro pode ser aqui.
-              </h2>
-              <p className="mt-2 text-base text-white/80">
-                Conheça os espaços do Parque para reuniões, eventos e
-                atividades.
-              </p>
-            </div>
-            <Link
-              to="/estrutura"
-              className="rounded-xl bg-semispe-yellow-light px-5 py-3 text-sm font-black text-semispe-blue-dark hover:bg-white"
-            >
-              Conhecer os espaços
-            </Link>
-          </aside>
         </div>
       </section>
+
+      <EstruturaCallout
+        content={EVENTS_ESTRUTURA_CALLOUT}
+        section={ESTRUTURA_SECTION}
+        espacosHref="/estrutura"
+        reservaHref="/estrutura/reserva"
+      />
     </EventsLayout>
   );
 }
