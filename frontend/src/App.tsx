@@ -21,7 +21,9 @@ import { BancoIdeiasPage } from './views/pages/BancoIdeiasPage';
 import { ContatoPage } from './views/pages/ContatoPage';
 import { EventosPage } from './views/pages/EventosPage';
 import { EventoPage } from './views/pages/EventoPage';
-import StationsPage from './views/pages/StationsPage';
+import { IndicadoresPage } from './views/pages/IndicadoresPage';
+import { AirQualityPanel } from './views/components/AirQualityPanel';
+import { IndicadorComingSoonPanel } from './views/components/IndicadorComingSoonPanel';
 
 export default function App() {
   return (
@@ -34,7 +36,18 @@ export default function App() {
         <Route path="/contato" element={<ContatoPage />} />
         <Route path="/eventos" element={<EventosPage />} />
         <Route path="/eventos/:eventId" element={<EventoPage />} />
-        <Route path="/estacoes" element={<StationsPage />} />
+        <Route path="/indicadores" element={<IndicadoresPage />}>
+          <Route index element={<AirQualityPanel />} />
+          <Route
+            path="imoveis-ociosos"
+            element={<IndicadorComingSoonPanel itemId="imoveis-ociosos" />}
+          />
+          <Route
+            path="economia-criativa"
+            element={<IndicadorComingSoonPanel itemId="economia-criativa" />}
+          />
+        </Route>
+        <Route path="/estacoes" element={<Navigate to="/indicadores" replace />} />
         <Route path="/meus-dados" element={<ProfilePage />} />
         <Route path="/minhas-reservas" element={<MyReservationsPage />} />
         <Route path="/admin" element={<AdminPage />}>

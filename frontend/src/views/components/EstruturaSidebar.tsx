@@ -50,7 +50,7 @@ export function EstruturaSidebar({ menu, footer }: EstruturaSidebarProps) {
 
         <nav
           aria-label="Opções da Estrutura"
-          className="flex gap-2 overflow-x-auto px-4 sm:px-6 pb-4 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-4 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-2 overflow-x-auto px-4 sm:px-6 pb-4 lg:flex-col lg:gap-1 lg:shrink-0 lg:overflow-visible lg:px-3 lg:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {menu.map((item) => {
             const Icon = MENU_ICONS[item.id];
@@ -61,7 +61,7 @@ export function EstruturaSidebar({ menu, footer }: EstruturaSidebarProps) {
                 to={item.to}
                 end
                 className={({ isActive }) =>
-                  `flex items-center gap-3 shrink-0 whitespace-nowrap rounded-full lg:rounded-xl pl-1.5 pr-4 py-1.5 lg:pl-3 lg:py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-semispe-blue-dark focus-visible:ring-offset-2 ${
+                  `flex items-center gap-2.5 shrink-0 whitespace-nowrap lg:w-full lg:min-w-0 lg:whitespace-normal rounded-full lg:rounded-xl pl-1.5 pr-3.5 py-1.5 lg:px-2.5 lg:py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-semispe-blue-dark focus-visible:ring-offset-2 ${
                     isActive
                       ? 'bg-semispe-yellow-soft font-black'
                       : 'bg-semispe-surface lg:bg-transparent font-bold hover:bg-semispe-blue-dark/[0.05]'
@@ -77,10 +77,10 @@ export function EstruturaSidebar({ menu, footer }: EstruturaSidebarProps) {
                     >
                       <Icon className="w-4 h-4" />
                     </span>
-                    {item.label}
+                    <span className="lg:min-w-0 lg:flex-1 leading-tight">{item.label}</span>
                     {!item.isReady && (
                       <span
-                        className={`ml-auto rounded-full px-2 py-0.5 text-[9px] font-black tracking-wider uppercase ${
+                        className={`ml-auto shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black tracking-wider uppercase ${
                           isActive ? 'bg-semispe-blue-dark/10' : 'bg-semispe-blue-dark/[0.06] text-semispe-blue-dark/60'
                         }`}
                       >
