@@ -57,7 +57,7 @@ export const DEFAULT_ABOUT_DATA: AboutSectionData = {
 };
 
 /** Itens do menu que não viram galho da árvore da introdução */
-const TREE_EXCLUDED_SECTION_IDS: readonly string[] = ['banco-de-ideias', 'ar'];
+const TREE_EXCLUDED_SECTION_IDS: readonly string[] = ['banco-de-ideias'];
 const TREE_BRANCH_ITEMS = MAIN_NAV_ITEMS.filter(
   (item) => !TREE_EXCLUDED_SECTION_IDS.includes(item.id) && !TREE_ROOT_SECTION_IDS.includes(item.id)
 );

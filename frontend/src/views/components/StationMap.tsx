@@ -1,14 +1,14 @@
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { useEffect } from 'react'
-import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import type { Station } from '../../models/station.model'
-import { AIR_QUALITY_COLOR, AIR_QUALITY_LABEL, getAirQuality, type AirQuality } from '../../utils/airQuality'
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { useEffect } from 'react';
+import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import type { Station } from '../../models/station.model';
+import { AIR_QUALITY_COLOR, AIR_QUALITY_LABEL, getAirQuality, type AirQuality } from '../../utils/airQuality';
 
-const SAO_LUIS_CENTER: [number, number] = [-2.53, -44.3]
+const SAO_LUIS_CENTER: [number, number] = [-2.53, -44.3];
 
 function createPinIcon(quality: AirQuality) {
-  const color = AIR_QUALITY_COLOR[quality]
+  const color = AIR_QUALITY_COLOR[quality];
   return L.divIcon({
     className: '',
     iconSize: [30, 42],
@@ -19,22 +19,22 @@ function createPinIcon(quality: AirQuality) {
       <path d="M15 0C6.7 0 0 6.7 0 15c0 11.3 15 27 15 27s15-15.7 15-27C30 6.7 23.3 0 15 0z" fill="${color}" stroke="#ffffff" stroke-width="2"/>
       <circle cx="15" cy="15" r="5.5" fill="#ffffff"/>
     </svg>`,
-  })
+  });
 }
 
-function FitToStations({ stations }: { stations: Station[] }) {
-  const map = useMap()
+function FitToStations({ stations }: { stations: readonly Station[] }) {
+  const map = useMap();
 
   useEffect(() => {
-    if (stations.length === 0) return
-    const bounds = L.latLngBounds(stations.map((s) => [s.latitude, s.longitude] as [number, number]))
-    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 })
-  }, [map, stations])
+    if (stations.length === 0) return;
+    const bounds = L.latLngBounds(stations.map((s) => [s.latitude, s.longitude] as [number, number]));
+    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 });
+  }, [map, stations]);
 
-  return null
+  return null;
 }
 
-export default function StationMap({ stations }: { stations: Station[] }) {
+export default function StationMap({ stations }: { stations: readonly Station[] }) {
   return (
     <MapContainer center={SAO_LUIS_CENTER} zoom={12} className="h-full w-full rounded-xl">
       <TileLayer
@@ -44,9 +44,15 @@ export default function StationMap({ stations }: { stations: Station[] }) {
       <FitToStations stations={stations} />
 
       {stations.map((station) => {
-        const quality = getAirQuality(station.aqi)
+        const quality = getAirQuality(station.aqi);
+        const measuredParams = station.parameters.filter((p) => p.value !== null);
+
         return (
-          <Marker key={station.id} position={[station.latitude, station.longitude]} icon={createPinIcon(quality)}>
+          <Marker
+            key={station.id}
+            position={[station.latitude, station.longitude]}
+            icon={createPinIcon(quality)}
+          >
             <Tooltip permanent direction="top" className="station-label">
               {station.name}
             </Tooltip>
@@ -64,20 +70,25 @@ export default function StationMap({ stations }: { stations: Station[] }) {
                   {station.lastDataReceivedAt &&
                     ` · atualizado em ${new Date(station.lastDataReceivedAt).toLocaleString('pt-BR')}`}
                 </p>
-                <ul className="mt-2 space-y-0.5 text-xs">
-                  {station.parameters
-                    .filter((p) => p.value !== null)
-                    .map((p) => (
+                {measuredParams.length > 0 ? (
+                  <ul className="mt-2 space-y-0.5 text-xs">
+                    {measuredParams.map((p) => (
                       <li key={p.key}>
-                        {p.name}: <strong>{p.value}</strong> {p.unit}
+                        {p.name}: <strong>{p.value}</strong>
+                        {p.unit ? ` ${p.unit}` : ''}
                       </li>
                     ))}
-                </ul>
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-500">
+                    Sem leituras recentes disponíveis para esta estação.
+                  </p>
+                )}
               </div>
             </Popup>
           </Marker>
-        )
+        );
       })}
     </MapContainer>
-  )
+  );
 }
